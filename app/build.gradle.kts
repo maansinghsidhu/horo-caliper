@@ -155,7 +155,7 @@ dependencies {
     implementation(libs.play.billing.ktx)
 
     implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play-services-auth)
+    implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.identity.googleid)
 
     implementation(platform(libs.firebase.bom))
