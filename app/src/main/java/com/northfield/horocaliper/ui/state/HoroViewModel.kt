@@ -261,12 +261,12 @@ class HoroViewModel(
                     updatedAtEpochMs = System.currentTimeMillis(),
                 )
             timepieceDao.upsertTimepiece(cleaned)
+            _pendingWatchDraft.value = null
+            postMessage("Saved ${cleaned.brand} ${cleaned.model} to Watch Box.")
             if (preferences.value.rotationWatchId.isBlank()) {
                 preferencesRepository.setRotationWatchId(cleaned.id)
             }
             WatchRotationGlanceWidget.refreshAll(appContext)
-            _pendingWatchDraft.value = null
-            postMessage("Saved ${cleaned.brand} ${cleaned.model} to Watch Box.")
         }
     }
 

@@ -3,8 +3,10 @@ package com.northfield.horocaliper.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -35,6 +38,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -118,6 +122,7 @@ private fun CaliperDrawingSurface(
 
     var dragAnchorMm by remember(state.activeAxis) { mutableFloatStateOf(state.activeReadingMm.toFloat()) }
     var dragRefPx by remember(state.referenceObject) { mutableFloatStateOf(state.referenceSpanPx) }
+    val latestZoom by rememberUpdatedState(state.zoomFactor)
 
     Canvas(
         modifier =
@@ -125,11 +130,10 @@ private fun CaliperDrawingSurface(
                 .fillMaxSize()
                 .pointerInput(state.isZoomLocked) {
                     if (!state.isZoomLocked) {
-                        detectTransformGestures { _, _, zoom, _ ->
-                            if (abs(zoom - 1f) > 0.01f) {
-                                onZoomChanged((state.zoomFactor * zoom).coerceIn(1f, 4f))
-                            }
-                        }
+                        detectTwoFingerPinchZoom(
+                            getCurrentZoom = { latestZoom },
+                            onZoomChanged = onZoomChanged,
+                        )
                     }
                 }
                 .pointerInput(state.isCalibrationMode, state.activeAxis, state.calibrationResult.pixelsPerMm) {
@@ -500,5 +504,23 @@ fun WristFitProportionArc(
                 )
             }
         }
+    }
+}
+
+private suspend fun PointerInputScope.detectTwoFingerPinchZoom(
+    getCurrentZoom: () -> Float,
+    onZoomChanged: (Float) -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        do {
+            val event = awaitPointerEvent()
+            if (event.changes.count { it.pressed } < 2) continue
+            val zoom = event.calculateZoom()
+            if (abs(zoom - 1f) > 0.01f) {
+                onZoomChanged((getCurrentZoom() * zoom).coerceIn(1f, 4f))
+                event.changes.forEach { change -> change.consume() }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }

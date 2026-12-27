@@ -1,0 +1,30 @@
+appId: com.northfield.horocaliper
+---
+- launchApp
+- assertVisible:
+    id: "nav_hallmarks"
+- tapOn:
+    id: "nav_hallmarks"
+- assertVisible:
+    id: "hallmark_search_input"
+- tapOn:
+    id: "hallmark_search_input"
+- inputText: "Helvetia"
+- hideKeyboard
+- assertVisible: "Helvetia Bust"
+- takeScreenshot: "02_hallmarks_search"
+- tapOn:
+    id: "ref_tab_serial"
+- assertVisible:
+    id: "serial_number_input"
+- tapOn:
+    id: "serial_number_input"
+- inputText: "24501999"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "serial_estimate_result"
+    direction: DOWN
+- assertVisible:
+    id: "serial_estimate_result"
+- takeScreenshot: "02_serial_estimator"

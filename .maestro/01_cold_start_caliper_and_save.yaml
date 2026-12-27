@@ -1,0 +1,38 @@
+appId: com.northfield.horocaliper
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "vernier_caliper_canvas"
+- assertVisible:
+    id: "caliper_live_readout"
+- takeScreenshot: "01_caliper_cold_start"
+- tapOn:
+    id: "axis_chip_lug_width"
+- scrollUntilVisible:
+    element:
+      id: "nudge_plus_button"
+    direction: DOWN
+- tapOn:
+    id: "nudge_plus_button"
+- assertVisible: "Lug Width: 20.5 mm"
+- scrollUntilVisible:
+    element:
+      id: "caliper_label_input"
+    direction: DOWN
+- tapOn:
+    id: "caliper_label_input"
+- inputText: "Speedmaster 1861"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save_caliper_reading_button"
+    direction: DOWN
+- tapOn:
+    id: "save_caliper_reading_button"
+- scrollUntilVisible:
+    element:
+      text: "Recent Caliper Captures"
+    direction: DOWN
+- assertVisible: "Recent Caliper Captures"
+- takeScreenshot: "01_caliper_saved_capture"
