@@ -1,0 +1,1 @@
+Version initiale v1.0.0 : Pied à coulisse optique, poinçons, coffre de montres et analyse IA Gemini 2.5 Flash.

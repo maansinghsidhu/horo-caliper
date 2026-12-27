@@ -1,0 +1,1 @@
+Rilascio iniziale v1.0.0: Calibro ottico, punzoni offline, caveau orologi e analisi Pro con Gemini 2.5 Flash.

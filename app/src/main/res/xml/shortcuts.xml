@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="measure_lug_width"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_caliper"
+        android:shortcutShortLabel="@string/shortcut_measure_lug_short"
+        android:shortcutLongLabel="@string/shortcut_measure_lug_long">
+        <intent
+            android:action="com.northfield.horocaliper.action.MEASURE_LUG"
+            android:targetPackage="com.northfield.horocaliper"
+            android:targetClass="com.northfield.horocaliper.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="log_accuracy_drift"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_drift"
+        android:shortcutShortLabel="@string/shortcut_log_drift_short"
+        android:shortcutLongLabel="@string/shortcut_log_drift_long">
+        <intent
+            android:action="com.northfield.horocaliper.action.LOG_DRIFT"
+            android:targetPackage="com.northfield.horocaliper"
+            android:targetClass="com.northfield.horocaliper.MainActivity" />
+    </shortcut>
+</shortcuts>

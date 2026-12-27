@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">ラグ幅測定</string>
+    <string name="shortcut_measure_lug_long">ラグ幅を測定する</string>
+    <string name="shortcut_log_drift_short">日差記録</string>
+    <string name="shortcut_log_drift_long">精度日差を記録する</string>
+    <string name="widget_description">時計のローテーション、振動数、ラグ幅、最新の日差を表示します。</string>
+</resources>

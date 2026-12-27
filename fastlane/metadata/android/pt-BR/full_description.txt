@@ -1,0 +1,15 @@
+HoroCaliper é o estúdio de precisão horológica definitivo para colecionadores e entusiastas da relojoaria.
+
+RECURSOS GRATUITOS:
+- Paquímetro óptico offline para largura de asas e diâmetro de caixa calibrado por cartão ISO.
+- Atlas offline de punções suíças, francesas e britânicas e referência de calibres vintage.
+- Cofre pessoal Watch Box para registrar calibres, frequência e desvio de precisão.
+- Exportação instantânea para CSV e fichas técnicas para fóruns.
+
+RECURSOS PRO:
+- Analisador macro de mostradores e punções com IA Gemini 2.5 Flash.
+- Sincronização segura de cofre via Firebase Auth e Cloud Firestore.
+- Dossiê PDF de colecionador para seguros com sobreposição de paquímetro.
+- Matriz avançada de precisão comparativa entre calibres mecânicos.
+
+Política de Privacidade: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

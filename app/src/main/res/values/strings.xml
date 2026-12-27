@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Measure Lugs</string>
+    <string name="shortcut_measure_lug_long">Measure Lug Width</string>
+    <string name="shortcut_log_drift_short">Log Drift</string>
+    <string name="shortcut_log_drift_long">Log Accuracy Drift</string>
+    <string name="widget_description">Shows your active watch rotation, beat rate, lug width, and latest timing drift.</string>
+</resources>

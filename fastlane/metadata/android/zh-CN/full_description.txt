@@ -1,0 +1,15 @@
+HoroCaliper 是专为钟表收藏家、古董表爱好者打造的终极时间精密测量与管理工作室。
+
+免费功能：
+- 100% 离线光学表耳间距与表径游标卡尺，支持 ISO 标准卡片精准校准。
+- 瑞士、法国、英国贵金属表壳印记（Hallmark）解码与古董机芯图鉴。
+- 个人表库（Watch Box）管理机芯型号、振频、走时日差及保养周期。
+- 一键导出纯文本与 CSV 规格卡，方便论坛交流与藏友面交。
+
+PRO 高级功能：
+- 搭载 Gemini 2.5 Flash 的表盘、机芯夹板与贵金属印记 AI 微距鉴定。
+- 基于 Firebase Auth 与 Cloud Firestore 的多端云端加密同步。
+- 带有卡尺叠加与出处证明的博物馆级/保险级 PDF 收藏 dossier 档案。
+- 机械机芯精准走时日差对比矩阵分析。
+
+隐私政策：https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

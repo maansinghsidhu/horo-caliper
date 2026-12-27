@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Ukur Lug</string>
+    <string name="shortcut_measure_lug_long">Ukur Lebar Lug Jam</string>
+    <string name="shortcut_log_drift_short">Catat Drift</string>
+    <string name="shortcut_log_drift_long">Catat Drift Keakuratan</string>
+    <string name="widget_description">Menampilkan rotasi jam, frekuensi, lebar lug, dan drift waktu terbaru.</string>
+</resources>

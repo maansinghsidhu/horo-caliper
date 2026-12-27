@@ -1,0 +1,15 @@
+HoroCaliper è lo studio di precisione orologiera definitivo per collezionisti e appassionati di orologi vintage.
+
+FUNZIONI GRATUITE:
+- Calibro ottico offline per larghezza anse e diametro cassa calibrato su carta ISO.
+- Atlante offline di punzoni svizzeri, francesi e britannici e calibri storici.
+- Caveau personale Watch Box per monitorare calibri, alternanze e scarti di marcia.
+- Esportazione immediata in CSV e schede tecniche per forum e mercatini.
+
+FUNZIONI PRO:
+- Analizzatore macro per quadranti, ponti e punzoni con IA Gemini 2.5 Flash.
+- Sincronizzazione cloud protetta tramite Firebase Auth e Cloud Firestore.
+- Dossier PDF collezionistico per assicurazioni con sovrapposizione calibro.
+- Matrice avanzata di precisione comparativa tra calibri meccanici.
+
+Informativa sulla Privacy: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Mesurer cornes</string>
+    <string name="shortcut_measure_lug_long">Mesurer l\'entrecorne</string>
+    <string name="shortcut_log_drift_short">Noter dérive</string>
+    <string name="shortcut_log_drift_long">Noter la dérive de précision</string>
+    <string name="widget_description">Affiche votre rotation de montres, alternances, largeur d\'entrecorne et dérive.</string>
+</resources>

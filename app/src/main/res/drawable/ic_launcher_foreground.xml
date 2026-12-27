@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer watch dial bezel ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,28a26,26 0 1,0 0,52a26,26 0 1,0 0,-52z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#DDA94B" />
+    <!-- Top and bottom lugs -->
+    <path
+        android:fillColor="#7CB0E8"
+        android:pathData="M42,20h5v10h-5zM61,20h5v10h-5zM42,78h5v10h-5zM61,78h5v10h-5z" />
+    <!-- Left and right vernier caliper jaws -->
+    <path
+        android:fillColor="#DDA94B"
+        android:pathData="M24,38h4v32h-4zM80,38h4v32h-4zM24,52h60v3.5h-60z" />
+    <!-- Center dial hand -->
+    <path
+        android:fillColor="#EEF1F6"
+        android:pathData="M52.5,38h3v17.5h-3z" />
+    <path
+        android:fillColor="#DDA94B"
+        android:pathData="M54,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+</vector>

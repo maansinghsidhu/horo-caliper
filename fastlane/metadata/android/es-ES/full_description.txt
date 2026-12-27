@@ -1,0 +1,15 @@
+HoroCaliper es el estudio de precisión horológica definitivo para coleccionistas y amantes de la relojería vintage.
+
+FUNCIONES GRATUITAS:
+- Calibre óptico sin conexión para asas y diámetro de caja calibrado con tarjetas ISO.
+- Decodificador de marcas de oro/plata suizas, francesas y británicas, y calibres vintage.
+- Boveda personal Watch Box para registrar calibres, frecuencia y deriva de precisión.
+- Exportación instantánea a CSV y fichas técnicas para foros y compraventas.
+
+FUNCIONES PRO:
+- Analizador macro de esferas y marcas por IA Gemini 2.5 Flash.
+- Sincronización cifrada en la nube con Firebase Auth y Cloud Firestore.
+- Dossier PDF de coleccionista apto para seguros con superposición de calibre.
+- Matriz avanzada de precisión y desviación de calibres mecánicos.
+
+Política de Privacidad: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

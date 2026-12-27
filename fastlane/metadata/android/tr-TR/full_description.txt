@@ -1,0 +1,15 @@
+HoroCaliper saat koleksiyonerleri ve antika tutkunları için nihai horolojik hassasiyet stüdyosudur.
+
+ÜCRETSİZ ÖZELLİKLER:
+- ISO kart standardına göre kalibre edilen çevrimdışı optik lug ve kasa kumpası.
+- İsviçre, Fransız ve İngiliz altın/gümüş ayar damgası ve vintage mekanizma atlası.
+- Kalibre, frekans, zaman sapması ve bakım aralıklarını takip eden Watch Box kasası.
+- Forum takasları ve buluşmalar için anında CSV ve şartname kartı dışa aktarımı.
+
+PRO ÖZELLİKLER:
+- Gemini 2.5 Flash ile kadran, mekanizma köprüsü ve damga makro AI analizi.
+- Firebase Auth ve Cloud Firestore ile şifrelenmiş çoklu cihaz bulut senkronizasyonu.
+- Kumpas katmanı ve seri kanıtı içeren sigorta sınıfı koleksiyoner PDF dosyası.
+- Mekanik kalibreler arası hassasiyet sapma matrisi karşılaştırması.
+
+Gizlilik Politikası: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

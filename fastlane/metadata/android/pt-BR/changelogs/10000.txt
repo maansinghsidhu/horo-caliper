@@ -1,0 +1,1 @@
+Lançamento inicial v1.0.0: Paquímetro óptico, punções offline, cofre de relógios e análises Pro via Gemini 2.5 Flash.
