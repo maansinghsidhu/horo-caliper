@@ -9,9 +9,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import com.northfield.horocaliper.data.ai.CasebackAiAnalyzer
 import com.northfield.horocaliper.data.billing.EntitlementRepository
@@ -96,10 +98,23 @@ class HoroCaliperComposeUiTest {
         composeRule.onNodeWithTag("ref_tab_ai_macro").performScrollTo().performClick()
         composeRule.onNodeWithTag("macro_hint_input").performScrollTo().performTextInput("Omega 564 750 Helvetia")
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("run_ai_macro_button").performScrollTo().assertIsEnabled().performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            ShadowLooper.runUiThreadTasks()
-            composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
+        composeRule.onNodeWithTag("run_ai_macro_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+        composeRule.waitForIdle()
+        try {
+            composeRule.waitUntil(timeoutMillis = 8_000) {
+                ShadowLooper.runUiThreadTasks()
+                composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (t: Throwable) {
+            throw AssertionError(
+                "ai_result_card missing after RunAiMacro. Semantics tree:\n" +
+                    composeRule.onRoot(useUnmergedTree = true).printToString(),
+                t,
+            )
         }
         composeRule.onNodeWithTag("ai_result_card").performScrollTo().assertIsDisplayed()
     }
