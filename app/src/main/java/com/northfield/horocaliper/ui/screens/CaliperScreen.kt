@@ -1,5 +1,6 @@
 package com.northfield.horocaliper.ui.screens
 
+import android.content.Context
 import android.content.pm.PackageManager
 import android.Manifest
 import android.net.Uri
@@ -57,6 +58,7 @@ import com.northfield.horocaliper.domain.CaliperEngine
 import com.northfield.horocaliper.domain.ReferenceObject
 import com.northfield.horocaliper.ui.components.VernierCaliperCanvas
 import com.northfield.horocaliper.ui.components.WristFitProportionArc
+import com.northfield.horocaliper.ui.state.CaliperAction
 import com.northfield.horocaliper.ui.state.CaliperStudioState
 import com.northfield.horocaliper.ui.state.HoroViewModel
 import java.io.File
@@ -68,34 +70,7 @@ fun CaliperScreen(
     viewModel: HoroViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
-
-    val takePictureLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-            val uri = pendingCaptureUri
-            if (success && uri != null) {
-                viewModel.loadCaliperPhotoFromUri(uri)
-            }
-        }
-
-    val cameraPermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                val uri = createCaptureUri(context)
-                pendingCaptureUri = uri
-                takePictureLauncher.launch(uri)
-            } else {
-                viewModel.postMessage("Camera permission declined. You can pick a watch photo or use Studio mode.")
-            }
-        }
-
-    val pickPhotoLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) {
-                viewModel.loadCaliperPhotoFromUri(uri)
-            }
-        }
+    val photoLaunchers = rememberCaliperPhotoLaunchers(viewModel)
 
     Column(
         modifier =
@@ -114,49 +89,36 @@ fun CaliperScreen(
         CaliperPhotoToolbar(
             hasPhoto = state.photoBitmap != null,
             isCalibrationMode = state.isCalibrationMode,
-            onToggleCalibration = { viewModel.toggleCalibrationMode(!state.isCalibrationMode) },
-            onCaptureCamera = {
-                val granted =
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                        PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    val uri = createCaptureUri(context)
-                    pendingCaptureUri = uri
-                    takePictureLauncher.launch(uri)
-                } else {
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                }
+            onToggleCalibration = {
+                viewModel.onCaliper(CaliperAction.ToggleCalibration(!state.isCalibrationMode))
             },
-            onPickPhoto = {
-                pickPhotoLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                )
-            },
-            onClearPhoto = viewModel::clearCaliperPhoto,
+            onCaptureCamera = photoLaunchers.onCaptureCamera,
+            onPickPhoto = photoLaunchers.onPickPhoto,
+            onClearPhoto = { viewModel.onCaliper(CaliperAction.ClearPhoto) },
         )
 
         ReferenceSelectorRow(
             selected = state.referenceObject,
-            onSelect = viewModel::selectReferenceObject,
+            onSelect = { viewModel.onCaliper(CaliperAction.SelectReference(it)) },
         )
 
         AxisSelectorRow(
             selected = state.activeAxis,
-            onSelect = viewModel::selectCaliperAxis,
+            onSelect = { viewModel.onCaliper(CaliperAction.SelectAxis(it)) },
         )
 
         VernierCaliperCanvas(
             state = state,
-            onReadingChanged = viewModel::updateActiveReadingMm,
-            onReferenceSpanChanged = viewModel::updateReferenceSpanPx,
-            onZoomChanged = viewModel::setZoomFactor,
+            onReadingChanged = { viewModel.onCaliper(CaliperAction.UpdateReadingMm(it)) },
+            onReferenceSpanChanged = { viewModel.onCaliper(CaliperAction.UpdateReferenceSpanPx(it)) },
+            onZoomChanged = { viewModel.onCaliper(CaliperAction.SetZoom(it)) },
         )
 
         MicrometerControlBar(
             state = state,
-            onNudge = viewModel::nudgeActiveReadingMm,
-            onZoomChanged = viewModel::setZoomFactor,
-            onToggleZoomLock = viewModel::toggleZoomLock,
+            onNudge = { viewModel.onCaliper(CaliperAction.NudgeReadingMm(it)) },
+            onZoomChanged = { viewModel.onCaliper(CaliperAction.SetZoom(it)) },
+            onToggleZoomLock = { viewModel.onCaliper(CaliperAction.ToggleZoomLock) },
         )
 
         ReadingSummaryStrip(state = state)
@@ -170,43 +132,105 @@ fun CaliperScreen(
         WristWidthSliderCard(
             wristWidthMm = state.wristWidthMm,
             labelDraft = state.labelDraft,
-            onWristWidthChanged = viewModel::setWristWidthMm,
-            onLabelChanged = viewModel::setCaliperLabelDraft,
+            onWristWidthChanged = { viewModel.onCaliper(CaliperAction.SetWristWidthMm(it)) },
+            onLabelChanged = { viewModel.onCaliper(CaliperAction.SetLabelDraft(it)) },
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlinedButton(
-                onClick = viewModel::saveCurrentCaliperSession,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("save_caliper_reading_button"),
-            ) {
-                Icon(Icons.Outlined.Save, contentDescription = null)
-                Spacer(Modifier.padding(horizontal = 4.dp))
-                Text("Save Reading")
-            }
-            Button(
-                onClick = viewModel::sendCurrentReadingsToWatchDraft,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("create_watch_from_caliper_button"),
-            ) {
-                Icon(Icons.Outlined.Watch, contentDescription = null)
-                Spacer(Modifier.padding(horizontal = 4.dp))
-                Text("To Watch Box")
-            }
-        }
+        CaliperActionButtons(
+            onSaveReading = { viewModel.onCaliper(CaliperAction.SaveReading) },
+            onSendToVault = { viewModel.onCaliper(CaliperAction.SendToWatchDraft) },
+        )
 
         if (recentMeasurements.isNotEmpty()) {
             RecentCalipersCard(recent = recentMeasurements.take(4))
         }
 
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+private class CaliperPhotoLaunchers(
+    val onCaptureCamera: () -> Unit,
+    val onPickPhoto: () -> Unit,
+)
+
+@Composable
+private fun rememberCaliperPhotoLaunchers(viewModel: HoroViewModel): CaliperPhotoLaunchers {
+    val context = LocalContext.current
+    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+
+    val takePictureLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+            val uri = pendingCaptureUri
+            if (success && uri != null) {
+                viewModel.onCaliper(CaliperAction.LoadPhotoUri(uri))
+            }
+        }
+
+    val cameraPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                val uri = createCaptureUri(context)
+                pendingCaptureUri = uri
+                takePictureLauncher.launch(uri)
+            } else {
+                viewModel.postMessage("Camera permission declined. Pick a watch photo or use Studio mode.")
+            }
+        }
+
+    val pickPhotoLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                viewModel.onCaliper(CaliperAction.LoadPhotoUri(uri))
+            }
+        }
+
+    return CaliperPhotoLaunchers(
+        onCaptureCamera = {
+            val granted =
+                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                val uri = createCaptureUri(context)
+                pendingCaptureUri = uri
+                takePictureLauncher.launch(uri)
+            } else {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        },
+        onPickPhoto = {
+            pickPhotoLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        },
+    )
+}
+
+@Composable
+private fun CaliperActionButtons(
+    onSaveReading: () -> Unit,
+    onSendToVault: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedButton(
+            onClick = onSaveReading,
+            modifier = Modifier.weight(1f).testTag("save_caliper_reading_button"),
+        ) {
+            Icon(Icons.Outlined.Save, contentDescription = null)
+            Spacer(Modifier.padding(horizontal = 4.dp))
+            Text("Save Reading")
+        }
+        Button(
+            onClick = onSendToVault,
+            modifier = Modifier.weight(1f).testTag("create_watch_from_caliper_button"),
+        ) {
+            Icon(Icons.Outlined.Watch, contentDescription = null)
+            Spacer(Modifier.padding(horizontal = 4.dp))
+            Text("To Watch Box")
+        }
     }
 }
 
@@ -220,10 +244,7 @@ private fun CaliperPhotoToolbar(
     onClearPhoto: () -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -259,10 +280,7 @@ private fun ReferenceSelectorRow(
     onSelect: (ReferenceObject) -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ReferenceObject.entries.forEach { ref ->
@@ -282,10 +300,7 @@ private fun AxisSelectorRow(
     onSelect: (CaliperAxis) -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CaliperAxis.entries.forEach { axis ->
@@ -341,10 +356,8 @@ private fun MicrometerControlBar(
                     modifier = Modifier.testTag("zoom_lock_button"),
                 ) {
                     Icon(
-                        imageVector =
-                            if (state.isZoomLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                        contentDescription =
-                            if (state.isZoomLocked) "Unlock zoom" else "Lock zoom",
+                        imageVector = if (state.isZoomLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                        contentDescription = if (state.isZoomLocked) "Unlock zoom" else "Lock zoom",
                     )
                 }
             }
@@ -409,10 +422,7 @@ private fun WristWidthSliderCard(
                 onValueChange = onLabelChanged,
                 label = { Text("Watch / Scan Label") },
                 singleLine = true,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag("caliper_label_input"),
+                modifier = Modifier.fillMaxWidth().testTag("caliper_label_input"),
             )
             Text(
                 text = "Flat Wrist Width: ${CaliperEngine.formatMm(wristWidthMm)} mm",
@@ -458,7 +468,7 @@ private fun RecentCalipersCard(recent: List<CaliperMeasurementEntity>) {
     }
 }
 
-private fun createCaptureUri(context: android.content.Context): Uri {
+private fun createCaptureUri(context: Context): Uri {
     val dir = File(context.cacheDir, "captures").apply { mkdirs() }
     val file = File(dir, "caliper_${System.currentTimeMillis()}.jpg")
     return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

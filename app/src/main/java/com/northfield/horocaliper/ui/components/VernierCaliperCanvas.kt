@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.northfield.horocaliper.domain.CaliperAxis
 import com.northfield.horocaliper.domain.CaliperEngine
 import com.northfield.horocaliper.domain.FitZone
 import com.northfield.horocaliper.domain.WristFitAssessment
@@ -64,8 +64,52 @@ fun VernierCaliperCanvas(
     onZoomChanged: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val imageBitmap = remember(state.photoBitmap) { state.photoBitmap?.asImageBitmap() }
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(256.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                .testTag("vernier_caliper_canvas")
+                .semantics {
+                    contentDescription =
+                        "${state.activeAxis.label}: ${CaliperEngine.formatMm(state.activeReadingMm)} millimeters"
+                },
+    ) {
+        CaliperDrawingSurface(
+            state = state,
+            imageBitmap = imageBitmap,
+            onReadingChanged = onReadingChanged,
+            onReferenceSpanChanged = onReferenceSpanChanged,
+            onZoomChanged = onZoomChanged,
+        )
+
+        ReadoutPillOverlay(
+            state = state,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+        )
+
+        ZoomBadgeOverlay(
+            zoomFactor = state.zoomFactor,
+            isLocked = state.isZoomLocked,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+        )
+    }
+}
+
+@Composable
+private fun CaliperDrawingSurface(
+    state: CaliperStudioState,
+    imageBitmap: ImageBitmap?,
+    onReadingChanged: (Double) -> Unit,
+    onReferenceSpanChanged: (Float) -> Unit,
+    onZoomChanged: (Float) -> Unit,
+) {
     val haptics = LocalHapticFeedback.current
-    val stageBg = MaterialTheme.colorScheme.surfaceContainerLow
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val scaleTickColor = MaterialTheme.colorScheme.onSurfaceVariant
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -75,132 +119,127 @@ fun VernierCaliperCanvas(
     var dragAnchorMm by remember(state.activeAxis) { mutableFloatStateOf(state.activeReadingMm.toFloat()) }
     var dragRefPx by remember(state.referenceObject) { mutableFloatStateOf(state.referenceSpanPx) }
 
-    val imageBitmap = remember(state.photoBitmap) { state.photoBitmap?.asImageBitmap() }
-
-    Box(
+    Canvas(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .height(256.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(stageBg)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                .testTag("vernier_caliper_canvas")
-                .semantics {
-                    contentDescription =
-                        "${state.activeAxis.label}: ${CaliperEngine.formatMm(state.activeReadingMm)} millimeters"
-                },
-    ) {
-        Canvas(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(state.isZoomLocked) {
-                        if (!state.isZoomLocked) {
-                            detectTransformGestures { _, _, zoom, _ ->
-                                if (abs(zoom - 1f) > 0.01f) {
-                                    onZoomChanged((state.zoomFactor * zoom).coerceIn(1f, 4f))
-                                }
+            Modifier
+                .fillMaxSize()
+                .pointerInput(state.isZoomLocked) {
+                    if (!state.isZoomLocked) {
+                        detectTransformGestures { _, _, zoom, _ ->
+                            if (abs(zoom - 1f) > 0.01f) {
+                                onZoomChanged((state.zoomFactor * zoom).coerceIn(1f, 4f))
                             }
                         }
                     }
-                    .pointerInput(state.isCalibrationMode, state.activeAxis, state.calibrationResult.pixelsPerMm) {
-                        detectHorizontalDragGestures(
-                            onDragStart = {
-                                dragAnchorMm = state.activeReadingMm.toFloat()
-                                dragRefPx = state.referenceSpanPx
-                            },
-                            onHorizontalDrag = { _, dragAmount ->
-                                if (state.isCalibrationMode) {
-                                    dragRefPx = (dragRefPx + dragAmount * 2f).coerceIn(100f, 1200f)
-                                    onReferenceSpanChanged(dragRefPx)
-                                } else {
-                                    val pxPerMm = state.calibrationResult.pixelsPerMm.coerceAtLeast(2.0)
-                                    val deltaMm = (dragAmount * 2f / pxPerMm).toFloat()
-                                    val prev = dragAnchorMm.toDouble()
-                                    val next = (dragAnchorMm + deltaMm).coerceIn(4.0f, 78.0f)
-                                    dragAnchorMm = next
-                                    if (CaliperEngine.crossedDetent(prev, next.toDouble())) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    onReadingChanged(next.toDouble())
+                }
+                .pointerInput(state.isCalibrationMode, state.activeAxis, state.calibrationResult.pixelsPerMm) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragAnchorMm = state.activeReadingMm.toFloat()
+                            dragRefPx = state.referenceSpanPx
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            if (state.isCalibrationMode) {
+                                dragRefPx = (dragRefPx + dragAmount * 2f).coerceIn(100f, 1200f)
+                                onReferenceSpanChanged(dragRefPx)
+                            } else {
+                                val pxPerMm = state.calibrationResult.pixelsPerMm.coerceAtLeast(2.0)
+                                val deltaMm = (dragAmount * 2f / pxPerMm).toFloat()
+                                val prev = dragAnchorMm.toDouble()
+                                val next = (dragAnchorMm + deltaMm).coerceIn(4.0f, 78.0f)
+                                dragAnchorMm = next
+                                if (CaliperEngine.crossedDetent(prev, next.toDouble())) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                            },
-                        )
-                    },
-        ) {
-            if (imageBitmap != null) {
-                val destW = (size.width * state.zoomFactor).roundToInt()
-                val destH = (size.height * state.zoomFactor).roundToInt()
-                val offsetX = ((size.width - destW) / 2f).roundToInt()
-                val offsetY = ((size.height - destH) / 2f).roundToInt()
-                drawImage(
-                    image = imageBitmap,
-                    dstOffset = IntOffset(offsetX, offsetY),
-                    dstSize = IntSize(destW, destH),
-                )
-                drawRect(color = Color.Black.copy(alpha = 0.22f))
-            } else {
-                drawWatchBlueprintBackground(
-                    state = state,
-                    gridColor = gridColor,
-                    caseStroke = onSurfaceColor.copy(alpha = 0.35f),
-                    brassAccent = BrassInstrumentGold,
-                )
-            }
-
-            drawVernierScaleRail(
-                pixelsPerMm = state.calibrationResult.pixelsPerMm.toFloat(),
-                tickColor = if (imageBitmap != null) Color.White.copy(alpha = 0.85f) else scaleTickColor,
-            )
-
-            if (state.isCalibrationMode) {
-                drawCalibrationBrackets(
-                    spanPx = state.referenceSpanPx.coerceIn(80f, size.width * 0.9f),
-                    steelColor = if (imageBitmap != null) Color(0xFF8EC5FF) else secondaryColor,
-                )
-            } else {
-                val jawSpanPx =
-                    CaliperEngine.mmToSpanPx(
-                        state.activeReadingMm,
-                        state.calibrationResult.pixelsPerMm,
-                    ).coerceIn(24f, size.width * 0.88f)
-                drawDualVernierJaws(
-                    jawSpanPx = jawSpanPx,
-                    brassColor = if (imageBitmap != null) Color(0xFFF3C363) else primaryColor,
-                    accentFill = BrassInstrumentGold.copy(alpha = 0.14f),
-                )
-            }
-        }
-
-        ReadoutPillOverlay(
-            state = state,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 10.dp),
+                                onReadingChanged(next.toDouble())
+                            }
+                        },
+                    )
+                },
+    ) {
+        drawStageBackdrop(state, imageBitmap, gridColor, onSurfaceColor.copy(alpha = 0.35f))
+        drawVernierScaleRail(
+            pixelsPerMm = state.calibrationResult.pixelsPerMm.toFloat(),
+            tickColor = if (imageBitmap != null) Color.White.copy(alpha = 0.85f) else scaleTickColor,
         )
+        drawActiveCalipers(state, imageBitmap != null, primaryColor, secondaryColor)
+    }
+}
 
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
-            shape = RoundedCornerShape(8.dp),
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp),
-        ) {
-            Text(
-                text =
-                    if (state.isZoomLocked) {
-                        "LOCKED %.1fx".format(java.util.Locale.US, state.zoomFactor)
-                    } else {
-                        "ZOOM %.1fx".format(java.util.Locale.US, state.zoomFactor)
-                    },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
+private fun DrawScope.drawStageBackdrop(
+    state: CaliperStudioState,
+    imageBitmap: ImageBitmap?,
+    gridColor: Color,
+    caseStroke: Color,
+) {
+    if (imageBitmap != null) {
+        val destW = (size.width * state.zoomFactor).roundToInt()
+        val destH = (size.height * state.zoomFactor).roundToInt()
+        val offsetX = ((size.width - destW) / 2f).roundToInt()
+        val offsetY = ((size.height - destH) / 2f).roundToInt()
+        drawImage(
+            image = imageBitmap,
+            dstOffset = IntOffset(offsetX, offsetY),
+            dstSize = IntSize(destW, destH),
+        )
+        drawRect(color = Color.Black.copy(alpha = 0.22f))
+    } else {
+        drawWatchBlueprintBackground(
+            state = state,
+            gridColor = gridColor,
+            caseStroke = caseStroke,
+            brassAccent = BrassInstrumentGold,
+        )
+    }
+}
+
+private fun DrawScope.drawActiveCalipers(
+    state: CaliperStudioState,
+    hasPhoto: Boolean,
+    primaryColor: Color,
+    secondaryColor: Color,
+) {
+    if (state.isCalibrationMode) {
+        drawCalibrationBrackets(
+            spanPx = state.referenceSpanPx.coerceIn(80f, size.width * 0.9f),
+            steelColor = if (hasPhoto) Color(0xFF8EC5FF) else secondaryColor,
+        )
+    } else {
+        val jawSpanPx =
+            CaliperEngine.mmToSpanPx(
+                state.activeReadingMm,
+                state.calibrationResult.pixelsPerMm,
+            ).coerceIn(24f, size.width * 0.88f)
+        drawDualVernierJaws(
+            jawSpanPx = jawSpanPx,
+            brassColor = if (hasPhoto) Color(0xFFF3C363) else primaryColor,
+            accentFill = BrassInstrumentGold.copy(alpha = 0.14f),
+        )
+    }
+}
+
+@Composable
+private fun ZoomBadgeOverlay(
+    zoomFactor: Float,
+    isLocked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            text =
+                if (isLocked) {
+                    "LOCKED %.1fx".format(java.util.Locale.US, zoomFactor)
+                } else {
+                    "ZOOM %.1fx".format(java.util.Locale.US, zoomFactor)
+                },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 
@@ -263,7 +302,6 @@ private fun DrawScope.drawWatchBlueprintBackground(
     val lugSpanHalf = ((state.readings.lugToLugMm.toFloat() * pxPerMm) / 2f).coerceIn(radius + 8f, size.height * 0.44f)
     val lugHalfWidth = ((state.readings.lugWidthMm.toFloat() * pxPerMm) / 2f).coerceIn(14f, radius * 0.78f)
 
-    // Lugs
     val lugThickness = 5.dp.toPx()
     drawRect(
         color = caseStroke,
@@ -275,14 +313,12 @@ private fun DrawScope.drawWatchBlueprintBackground(
         topLeft = Offset(center.x + lugHalfWidth, center.y - lugSpanHalf),
         size = Size(lugThickness, lugSpanHalf * 2f),
     )
-    // Crown
     drawRoundRect(
         color = brassAccent.copy(alpha = 0.55f),
         topLeft = Offset(center.x + radius - 2f, center.y - 7.dp.toPx()),
         size = Size(8.dp.toPx(), 14.dp.toPx()),
         cornerRadius = CornerRadius(3.dp.toPx()),
     )
-    // Case & chapter ring
     drawCircle(color = caseStroke, radius = radius, center = center, style = Stroke(width = 2.dp.toPx()))
     drawCircle(
         color = brassAccent.copy(alpha = 0.35f),
@@ -290,7 +326,6 @@ private fun DrawScope.drawWatchBlueprintBackground(
         center = center,
         style = Stroke(width = 1.dp.toPx()),
     )
-    // Hands hint
     drawLine(
         color = brassAccent.copy(alpha = 0.65f),
         start = center,
@@ -385,7 +420,6 @@ private fun DrawScope.drawDualVernierJaws(
     drawLine(brassColor, Offset(rightX, topY), Offset(rightX, bottomY), strokeWidth = 3.dp.toPx())
     drawLine(brassColor, Offset(leftX, midY), Offset(rightX, midY), strokeWidth = 1.5.dp.toPx())
 
-    // Jaw handles
     drawCircle(color = brassColor, radius = 7.dp.toPx(), center = Offset(leftX, midY))
     drawCircle(color = brassColor, radius = 7.dp.toPx(), center = Offset(rightX, midY))
 }
@@ -422,12 +456,7 @@ fun WristFitProportionArc(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Canvas(
-                modifier =
-                    Modifier
-                        .height(64.dp)
-                        .fillMaxWidth(0.28f),
-            ) {
+            Canvas(modifier = Modifier.height(64.dp).fillMaxWidth(0.28f)) {
                 val strokeW = 8.dp.toPx()
                 val arcSize = Size(size.width - strokeW, (size.width - strokeW))
                 val topLeft = Offset(strokeW / 2f, 8.dp.toPx())
@@ -455,11 +484,7 @@ fun WristFitProportionArc(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = assessment.fitZone.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = zoneColor,
-                )
+                Text(text = assessment.fitZone.label, style = MaterialTheme.typography.titleMedium, color = zoneColor)
                 Text(
                     text =
                         "L2L ${CaliperEngine.formatMm(lugToLugMm)} / " +

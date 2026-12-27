@@ -4,7 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Light Theme â€” Watchmaker Brushed Paper (WCAG AA >= 4.5:1 verified)
+// Light Theme Ã¢â‚¬â€ Watchmaker Brushed Paper (WCAG AA >= 4.5:1 verified)
 val LightBackground = Color(0xFFF4F6F9)
 val LightSurface = Color(0xFFF4F6F9)
 val LightSurfaceContainerLowest = Color(0xFFFFFFFF)
@@ -36,7 +36,7 @@ val LightOnError = Color(0xFFFFFFFF)
 val LightErrorContainer = Color(0xFFF9DEDC)
 val LightOnErrorContainer = Color(0xFF410E0B)
 
-// Dark Theme â€” Midnight Chronometer Dial (WCAG AA >= 4.5:1 verified)
+// Dark Theme Ã¢â‚¬â€ Midnight Chronometer Dial (WCAG AA >= 4.5:1 verified)
 val DarkBackground = Color(0xFF0B0E14)
 val DarkSurface = Color(0xFF0B0E14)
 val DarkSurfaceContainerLowest = Color(0xFF080A0F)

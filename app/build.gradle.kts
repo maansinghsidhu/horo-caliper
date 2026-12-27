@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -9,25 +10,27 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
+val keystoreProperties =
+    Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
     }
-}
 
 val envKeystorePath = System.getenv("PLAY_KEYSTORE_PATH")
-val resolvedKeystoreFile = when {
-    !envKeystorePath.isNullOrBlank() -> {
-        val moduleRelative = file(envKeystorePath)
-        if (moduleRelative.exists()) moduleRelative else rootProject.file(envKeystorePath)
+val resolvedKeystoreFile =
+    when {
+        !envKeystorePath.isNullOrBlank() -> {
+            val moduleRelative = file(envKeystorePath)
+            if (moduleRelative.exists()) moduleRelative else rootProject.file(envKeystorePath)
+        }
+        keystoreProperties.getProperty("storeFile")?.isNotBlank() == true -> {
+            val propPath = keystoreProperties.getProperty("storeFile")
+            val moduleRelative = file(propPath)
+            if (moduleRelative.exists()) moduleRelative else rootProject.file(propPath)
+        }
+        else -> null
     }
-    keystoreProperties.getProperty("storeFile")?.isNotBlank() == true -> {
-        val propPath = keystoreProperties.getProperty("storeFile")
-        val moduleRelative = file(propPath)
-        if (moduleRelative.exists()) moduleRelative else rootProject.file(propPath)
-    }
-    else -> null
-}
 
 android {
     namespace = "com.northfield.horocaliper"
@@ -94,10 +97,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -113,6 +112,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -150,7 +155,7 @@ dependencies {
     implementation(libs.play.billing.ktx)
 
     implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.androidx.credentials.play-services-auth)
     implementation(libs.google.identity.googleid)
 
     implementation(platform(libs.firebase.bom))

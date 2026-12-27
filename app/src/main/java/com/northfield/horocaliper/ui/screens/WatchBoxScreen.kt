@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +60,7 @@ import com.northfield.horocaliper.domain.SpecExportCodec
 import com.northfield.horocaliper.domain.TimepieceAnalytics
 import com.northfield.horocaliper.domain.WatchBoxStats
 import com.northfield.horocaliper.ui.state.HoroViewModel
+import com.northfield.horocaliper.ui.state.VaultAction
 import com.northfield.horocaliper.ui.state.WatchBoxUiState
 
 @Composable
@@ -76,129 +76,146 @@ fun WatchBoxScreen(
     var deleteCandidate by remember { mutableStateOf<TimepieceEntity?>(null) }
 
     Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Personal Watch Box",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(
-                    onClick = viewModel::exportCsvWatchBox,
-                    modifier = Modifier.testTag("export_csv_button"),
-                ) {
-                    Icon(Icons.Outlined.Download, contentDescription = null)
-                    Spacer(Modifier.padding(horizontal = 2.dp))
-                    Text("CSV")
-                }
-                Button(
-                    onClick = viewModel::openNewWatchDialog,
-                    modifier = Modifier.testTag("add_watch_button"),
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Spacer(Modifier.padding(horizontal = 2.dp))
-                    Text("Add")
-                }
+        WatchBoxHeader(
+            onExportCsv = { viewModel.onVault(VaultAction.ExportCsv) },
+            onAddWatch = { viewModel.onVault(VaultAction.OpenNewWatch) },
+        )
+
+        WatchBoxListContent(
+            uiState = uiState,
+            isPro = isPro,
+            viewModel = viewModel,
+            context = context,
+            onRequestDelete = { deleteCandidate = it },
+        )
+    }
+
+    WatchBoxDialogs(
+        pendingWatchDraft = pendingWatchDraft,
+        openDriftWatchId = openDriftWatchId,
+        deleteCandidate = deleteCandidate,
+        onClearDelete = { deleteCandidate = null },
+        viewModel = viewModel,
+    )
+}
+
+@Composable
+private fun WatchBoxHeader(
+    onExportCsv: () -> Unit,
+    onAddWatch: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Personal Watch Box", style = MaterialTheme.typography.headlineMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = onExportCsv, modifier = Modifier.testTag("export_csv_button")) {
+                Icon(Icons.Outlined.Download, contentDescription = null)
+                Spacer(Modifier.padding(horizontal = 2.dp))
+                Text("CSV")
+            }
+            Button(onClick = onAddWatch, modifier = Modifier.testTag("add_watch_button")) {
+                Icon(Icons.Outlined.Add, contentDescription = null)
+                Spacer(Modifier.padding(horizontal = 2.dp))
+                Text("Add")
             }
         }
+    }
+}
 
-        when (uiState) {
-            WatchBoxUiState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+@Composable
+private fun WatchBoxListContent(
+    uiState: WatchBoxUiState,
+    isPro: Boolean,
+    viewModel: HoroViewModel,
+    context: Context,
+    onRequestDelete: (TimepieceEntity) -> Unit,
+) {
+    when (uiState) {
+        WatchBoxUiState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
-            is WatchBoxUiState.Ready -> {
-                if (uiState.watches.isEmpty()) {
-                    EmptyWatchBoxCard(onAdd = viewModel::openNewWatchDialog)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        item {
-                            WatchBoxStatsCard(stats = uiState.stats, isPro = isPro)
-                        }
-                        items(uiState.watches, key = { it.timepiece.id }) { item ->
-                            TimepieceCard(
-                                item = item,
-                                isRotation = item.timepiece.id == uiState.activeRotationId,
-                                isPro = isPro,
-                                onEdit = { viewModel.openEditWatchDialog(item.timepiece) },
-                                onLogDrift = { viewModel.openDriftDialog(item.timepiece.id) },
-                                onSetRotation = { viewModel.setRotationWidgetWatch(item.timepiece) },
-                                onMeasureInCaliper = { viewModel.loadWatchIntoCaliper(item.timepiece) },
-                                onMarkServiced = { viewModel.markWatchServicedToday(item.timepiece) },
-                                onCopySpecCard = {
-                                    val latestDrift =
-                                        item.drifts.maxByOrNull { it.recordedAtEpochMs }?.driftSecondsPerDay
-                                    val cardText =
-                                        SpecExportCodec.formatForumSpecCard(
-                                            watch = item.timepiece.toBackupModel(),
-                                            latestDriftSecPerDay = latestDrift,
-                                        )
-                                    copyToClipboard(context, cardText)
-                                    viewModel.postMessage("Copied forum spec card for ${item.timepiece.brand}.")
-                                },
-                                onExportPdf = { viewModel.exportInsurancePdf(item) },
-                                onRequestDelete = { deleteCandidate = item.timepiece },
-                            )
-                        }
+        }
+        is WatchBoxUiState.Ready -> {
+            if (uiState.watches.isEmpty()) {
+                EmptyWatchBoxCard(onAdd = { viewModel.onVault(VaultAction.OpenNewWatch) })
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item { WatchBoxStatsCard(stats = uiState.stats, isPro = isPro) }
+                    items(uiState.watches, key = { it.timepiece.id }) { item ->
+                        TimepieceCard(
+                            item = item,
+                            isRotation = item.timepiece.id == uiState.activeRotationId,
+                            isPro = isPro,
+                            onEdit = { viewModel.onVault(VaultAction.OpenEditWatch(item.timepiece)) },
+                            onLogDrift = { viewModel.onVault(VaultAction.OpenDriftDialog(item.timepiece.id)) },
+                            onSetRotation = { viewModel.onVault(VaultAction.SetRotationWatch(item.timepiece)) },
+                            onMeasureInCaliper = { viewModel.onVault(VaultAction.LoadWatchInCaliper(item.timepiece)) },
+                            onMarkServiced = { viewModel.onVault(VaultAction.MarkServicedToday(item.timepiece)) },
+                            onCopySpecCard = {
+                                val latestDrift = item.drifts.maxByOrNull { it.recordedAtEpochMs }?.driftSecondsPerDay
+                                val cardText = SpecExportCodec.formatForumSpecCard(
+                                    watch = item.timepiece.toBackupModel(),
+                                    latestDriftSecPerDay = latestDrift,
+                                )
+                                copyToClipboard(context, cardText)
+                                viewModel.postMessage("Copied forum spec card for ${item.timepiece.brand}.")
+                            },
+                            onExportPdf = { viewModel.onVault(VaultAction.ExportPdf(item)) },
+                            onRequestDelete = { onRequestDelete(item.timepiece) },
+                        )
                     }
                 }
             }
         }
     }
+}
 
+@Composable
+private fun WatchBoxDialogs(
+    pendingWatchDraft: TimepieceEntity?,
+    openDriftWatchId: String?,
+    deleteCandidate: TimepieceEntity?,
+    onClearDelete: () -> Unit,
+    viewModel: HoroViewModel,
+) {
     pendingWatchDraft?.let { draft ->
         WatchEditorDialog(
             initial = draft,
-            onDismiss = viewModel::dismissWatchDialog,
-            onSave = viewModel::saveTimepiece,
+            onDismiss = { viewModel.onVault(VaultAction.DismissWatchDialog) },
+            onSave = { viewModel.onVault(VaultAction.SaveTimepiece(it)) },
         )
     }
 
     openDriftWatchId?.let { watchId ->
         DriftLogDialog(
-            onDismiss = viewModel::dismissDriftDialog,
-            onSave = { drift, position -> viewModel.logAccuracyDrift(watchId, drift, position) },
+            onDismiss = { viewModel.onVault(VaultAction.DismissDriftDialog) },
+            onSave = { drift, position -> viewModel.onVault(VaultAction.LogDrift(watchId, drift, position)) },
         )
     }
 
     deleteCandidate?.let { victim ->
         AlertDialog(
-            onDismissRequest = { deleteCandidate = null },
+            onDismissRequest = onClearDelete,
             title = { Text("Delete Timepiece?") },
             text = {
-                Text(
-                    "Remove ${victim.brand} ${victim.model} and all of its accuracy drift logs from your Watch Box?",
-                )
+                Text("Remove ${victim.brand} ${victim.model} and all drift logs from your Watch Box?")
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.deleteTimepiece(victim)
-                        deleteCandidate = null
+                        viewModel.onVault(VaultAction.DeleteTimepiece(victim))
+                        onClearDelete()
                     },
-                ) {
-                    Text("Delete")
-                }
+                ) { Text("Delete") }
             },
-            dismissButton = {
-                TextButton(onClick = { deleteCandidate = null }) {
-                    Text("Cancel")
-                }
-            },
+            dismissButton = { TextButton(onClick = onClearDelete) { Text("Cancel") } },
         )
     }
 }
@@ -218,16 +235,8 @@ private fun EmptyWatchBoxCard(onAdd: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Watch,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = "Your Watch Box Is Empty",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text("Your Watch Box Is Empty", style = MaterialTheme.typography.headlineSmall)
             Text(
                 text =
                     "Log calibrated case geometry, movement caliber beat rates, hallmark stamps, " +
@@ -235,10 +244,7 @@ private fun EmptyWatchBoxCard(onAdd: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = onAdd,
-                modifier = Modifier.testTag("empty_add_watch_button"),
-            ) {
+            Button(onClick = onAdd, modifier = Modifier.testTag("empty_add_watch_button")) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.padding(horizontal = 4.dp))
                 Text("Add First Timepiece")
@@ -254,16 +260,12 @@ private fun WatchBoxStatsCard(stats: WatchBoxStats, isPro: Boolean) {
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text =
                     "${stats.totalCount} Watches Â· Avg ${CaliperEngine.formatMm(stats.avgDiameterMm)} mm dia Â· " +
                         "Avg ${CaliperEngine.formatMm(stats.avgLugToLugMm)} mm L2L",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
             )
             val driftText =
                 stats.avgAbsDriftSecPerDay?.let { "Mean |drift|: $it s/d" } ?: "No drift logs recorded yet"
@@ -285,7 +287,6 @@ private fun WatchBoxStatsCard(stats: WatchBoxStats, isPro: Boolean) {
                             "${row.title} (${row.caliber}) -> " +
                                 "${TimepieceAnalytics.formatDrift(row.avgDriftSecPerDay)} [$cosc]",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -318,29 +319,18 @@ private fun TimepieceCard(
                 .border(
                     width = if (isRotation) 2.dp else 1.dp,
                     color =
-                        if (isRotation) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
+                        if (isRotation) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                     shape = MaterialTheme.shapes.medium,
                 ),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${w.brand} ${w.model}".trim(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Text("${w.brand} ${w.model}".trim(), style = MaterialTheme.typography.titleMedium)
                     Text(
                         text =
                             "${w.caliber.ifBlank { "Mechanical" }} Â· ${w.beatRateVph} vph" +
@@ -355,7 +345,6 @@ private fun TimepieceCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-
             Text(
                 text =
                     "Case ${CaliperEngine.formatMm(w.caseDiameterMm)} mm Â· " +
@@ -363,9 +352,7 @@ private fun TimepieceCard(
                         "Lugs ${CaliperEngine.formatMm(w.lugWidthMm)} mm Â· " +
                         "Thick ${CaliperEngine.formatMm(w.thicknessMm)} mm",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
             )
-
             if (w.hallmarkNote.isNotBlank()) {
                 Text(
                     text = "Hallmark: ${w.hallmarkNote}",
@@ -373,42 +360,78 @@ private fun TimepieceCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                IconButton(onClick = onLogDrift, modifier = Modifier.testTag("log_drift_button")) {
-                    Icon(Icons.Outlined.Timer, contentDescription = "Log accuracy drift")
-                }
-                IconButton(onClick = onMeasureInCaliper) {
-                    Icon(Icons.Outlined.Straighten, contentDescription = "Load into caliper")
-                }
-                IconButton(onClick = onSetRotation) {
-                    Icon(Icons.Outlined.Star, contentDescription = "Pin to widget rotation")
-                }
-                IconButton(onClick = onCopySpecCard) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy forum spec card")
-                }
-                IconButton(onClick = onExportPdf, modifier = Modifier.testTag("export_pdf_button")) {
-                    Icon(
-                        Icons.Outlined.PictureAsPdf,
-                        contentDescription = if (isPro) "Share insurance PDF" else "Insurance PDF (Pro)",
-                    )
-                }
-                IconButton(onClick = onMarkServiced) {
-                    Icon(Icons.Outlined.Build, contentDescription = "Mark serviced today")
-                }
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "Edit timepiece")
-                }
-                IconButton(onClick = onRequestDelete) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete timepiece")
-                }
-            }
+            TimepieceActionRow(
+                isPro = isPro,
+                onLogDrift = onLogDrift,
+                onMeasureInCaliper = onMeasureInCaliper,
+                onSetRotation = onSetRotation,
+                onCopySpecCard = onCopySpecCard,
+                onExportPdf = onExportPdf,
+                onMarkServiced = onMarkServiced,
+                onEdit = onEdit,
+                onRequestDelete = onRequestDelete,
+            )
         }
     }
 }
+
+@Composable
+private fun TimepieceActionRow(
+    isPro: Boolean,
+    onLogDrift: () -> Unit,
+    onMeasureInCaliper: () -> Unit,
+    onSetRotation: () -> Unit,
+    onCopySpecCard: () -> Unit,
+    onExportPdf: () -> Unit,
+    onMarkServiced: () -> Unit,
+    onEdit: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        IconButton(onClick = onLogDrift, modifier = Modifier.testTag("log_drift_button")) {
+            Icon(Icons.Outlined.Timer, contentDescription = "Log accuracy drift")
+        }
+        IconButton(onClick = onMeasureInCaliper) {
+            Icon(Icons.Outlined.Straighten, contentDescription = "Load into caliper")
+        }
+        IconButton(onClick = onSetRotation) {
+            Icon(Icons.Outlined.Star, contentDescription = "Pin to widget rotation")
+        }
+        IconButton(onClick = onCopySpecCard) {
+            Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy forum spec card")
+        }
+        IconButton(onClick = onExportPdf, modifier = Modifier.testTag("export_pdf_button")) {
+            Icon(
+                Icons.Outlined.PictureAsPdf,
+                contentDescription = if (isPro) "Share insurance PDF" else "Insurance PDF (Pro)",
+            )
+        }
+        IconButton(onClick = onMarkServiced) {
+            Icon(Icons.Outlined.Build, contentDescription = "Mark serviced today")
+        }
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Outlined.Edit, contentDescription = "Edit timepiece")
+        }
+        IconButton(onClick = onRequestDelete) {
+            Icon(Icons.Outlined.Delete, contentDescription = "Delete timepiece")
+        }
+    }
+}
+
+private data class WatchEditorDraftState(
+    var brand: String,
+    var model: String,
+    var refNum: String,
+    var serial: String,
+    var era: String,
+    var caliber: String,
+    var hallmark: String,
+    var diameter: String,
+    var lugToLug: String,
+    var lugWidth: String,
+    var thickness: String,
+    var beatRate: String,
+)
 
 @Composable
 private fun WatchEditorDialog(
@@ -416,169 +439,166 @@ private fun WatchEditorDialog(
     onDismiss: () -> Unit,
     onSave: (TimepieceEntity) -> Unit,
 ) {
-    var brand by remember(initial) { mutableStateOf(initial.brand) }
-    var model by remember(initial) { mutableStateOf(initial.model) }
-    var refNum by remember(initial) { mutableStateOf(initial.referenceNumber) }
-    var serial by remember(initial) { mutableStateOf(initial.serialNumber) }
-    var era by remember(initial) { mutableStateOf(initial.estimatedYear) }
-    var caliber by remember(initial) { mutableStateOf(initial.caliber) }
-    var hallmark by remember(initial) { mutableStateOf(initial.hallmarkNote) }
-    var diameter by remember(initial) { mutableStateOf(CaliperEngine.formatMm(initial.caseDiameterMm)) }
-    var lugToLug by remember(initial) { mutableStateOf(CaliperEngine.formatMm(initial.lugToLugMm)) }
-    var lugWidth by remember(initial) { mutableStateOf(CaliperEngine.formatMm(initial.lugWidthMm)) }
-    var thickness by remember(initial) { mutableStateOf(CaliperEngine.formatMm(initial.thicknessMm)) }
-    var beatRate by remember(initial) { mutableStateOf(initial.beatRateVph.toString()) }
+    var draft by remember(initial) {
+        mutableStateOf(
+            WatchEditorDraftState(
+                brand = initial.brand,
+                model = initial.model,
+                refNum = initial.referenceNumber,
+                serial = initial.serialNumber,
+                era = initial.estimatedYear,
+                caliber = initial.caliber,
+                hallmark = initial.hallmarkNote,
+                diameter = CaliperEngine.formatMm(initial.caseDiameterMm),
+                lugToLug = CaliperEngine.formatMm(initial.lugToLugMm),
+                lugWidth = CaliperEngine.formatMm(initial.lugWidthMm),
+                thickness = CaliperEngine.formatMm(initial.thicknessMm),
+                beatRate = initial.beatRateVph.toString(),
+            ),
+        )
+    }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Timepiece Specification") },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = brand,
-                    onValueChange = { brand = it },
-                    label = { Text("Brand (e.g. Omega)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("watch_editor_brand"),
-                )
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text("Model (e.g. Constellation Pie-Pan)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("watch_editor_model"),
-                )
-                OutlinedTextField(
-                    value = caliber,
-                    onValueChange = { caliber = it },
-                    label = { Text("Caliber (e.g. Cal. 564)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("watch_editor_caliber"),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = refNum,
-                        onValueChange = { refNum = it },
-                        label = { Text("Reference") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = era,
-                        onValueChange = { era = it },
-                        label = { Text("Era / Year") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = diameter,
-                        onValueChange = { diameter = it },
-                        label = { Text("Dia mm") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = lugToLug,
-                        onValueChange = { lugToLug = it },
-                        label = { Text("L2L mm") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = lugWidth,
-                        onValueChange = { lugWidth = it },
-                        label = { Text("Lug mm") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = thickness,
-                        onValueChange = { thickness = it },
-                        label = { Text("Thick mm") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = serial,
-                        onValueChange = { serial = it },
-                        label = { Text("Serial") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = beatRate,
-                        onValueChange = { beatRate = it },
-                        label = { Text("VPH") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                OutlinedTextField(
-                    value = hallmark,
-                    onValueChange = { hallmark = it },
-                    label = { Text("Hallmark / Assay Stamp") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                errorMsg?.let { msg ->
-                    Text(msg, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                }
-            }
+            WatchEditorFormFields(
+                draft = draft,
+                errorMsg = errorMsg,
+                onChange = { draft = it },
+            )
         },
         confirmButton = {
             Button(
                 onClick = {
-                    if (brand.isBlank() && model.isBlank()) {
+                    if (draft.brand.isBlank() && draft.model.isBlank()) {
                         errorMsg = "Enter a brand or model name."
                     } else {
-                        onSave(
-                            initial.copy(
-                                brand = brand,
-                                model = model,
-                                referenceNumber = refNum,
-                                serialNumber = serial,
-                                estimatedYear = era,
-                                caliber = caliber,
-                                hallmarkNote = hallmark,
-                                caseDiameterMm = diameter.toDoubleOrNull()?.coerceIn(14.0, 65.0)
-                                    ?: initial.caseDiameterMm,
-                                lugToLugMm = lugToLug.toDoubleOrNull()?.coerceIn(18.0, 75.0)
-                                    ?: initial.lugToLugMm,
-                                lugWidthMm = lugWidth.toDoubleOrNull()?.coerceIn(8.0, 34.0)
-                                    ?: initial.lugWidthMm,
-                                thicknessMm = thickness.toDoubleOrNull()?.coerceIn(3.0, 30.0)
-                                    ?: initial.thicknessMm,
-                                beatRateVph = beatRate.toIntOrNull()?.coerceIn(14400, 72000)
-                                    ?: initial.beatRateVph,
-                            ),
-                        )
+                        onSave(mergeDraftIntoEntity(initial, draft))
                     }
                 },
                 modifier = Modifier.testTag("watch_editor_save"),
-            ) {
-                Text("Save")
-            }
+            ) { Text("Save") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+@Composable
+private fun WatchEditorFormFields(
+    draft: WatchEditorDraftState,
+    errorMsg: String?,
+    onChange: (WatchEditorDraftState) -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = draft.brand,
+            onValueChange = { onChange(draft.copy(brand = it)) },
+            label = { Text("Brand (e.g. Omega)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("watch_editor_brand"),
+        )
+        OutlinedTextField(
+            value = draft.model,
+            onValueChange = { onChange(draft.copy(model = it)) },
+            label = { Text("Model (e.g. Constellation)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("watch_editor_model"),
+        )
+        OutlinedTextField(
+            value = draft.caliber,
+            onValueChange = { onChange(draft.copy(caliber = it)) },
+            label = { Text("Caliber (e.g. Cal. 564)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("watch_editor_caliber"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = draft.refNum,
+                onValueChange = { onChange(draft.copy(refNum = it)) },
+                label = { Text("Reference") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = draft.era,
+                onValueChange = { onChange(draft.copy(era = it)) },
+                label = { Text("Era / Year") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = draft.diameter,
+                onValueChange = { onChange(draft.copy(diameter = it)) },
+                label = { Text("Dia mm") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = draft.lugToLug,
+                onValueChange = { onChange(draft.copy(lugToLug = it)) },
+                label = { Text("L2L mm") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = draft.lugWidth,
+                onValueChange = { onChange(draft.copy(lugWidth = it)) },
+                label = { Text("Lug mm") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = draft.thickness,
+                onValueChange = { onChange(draft.copy(thickness = it)) },
+                label = { Text("Thick mm") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        OutlinedTextField(
+            value = draft.hallmark,
+            onValueChange = { onChange(draft.copy(hallmark = it)) },
+            label = { Text("Hallmark / Assay Stamp") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        errorMsg?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+private fun mergeDraftIntoEntity(
+    initial: TimepieceEntity,
+    draft: WatchEditorDraftState,
+): TimepieceEntity =
+    initial.copy(
+        brand = draft.brand,
+        model = draft.model,
+        referenceNumber = draft.refNum,
+        serialNumber = draft.serial,
+        estimatedYear = draft.era,
+        caliber = draft.caliber,
+        hallmarkNote = draft.hallmark,
+        caseDiameterMm = draft.diameter.toDoubleOrNull()?.coerceIn(14.0, 65.0) ?: initial.caseDiameterMm,
+        lugToLugMm = draft.lugToLug.toDoubleOrNull()?.coerceIn(18.0, 75.0) ?: initial.lugToLugMm,
+        lugWidthMm = draft.lugWidth.toDoubleOrNull()?.coerceIn(8.0, 34.0) ?: initial.lugWidthMm,
+        thicknessMm = draft.thickness.toDoubleOrNull()?.coerceIn(3.0, 30.0) ?: initial.thicknessMm,
+        beatRateVph = draft.beatRate.toIntOrNull()?.coerceIn(14400, 72000) ?: initial.beatRateVph,
+    )
 
 @Composable
 private fun DriftLogDialog(
@@ -604,11 +624,7 @@ private fun DriftLogDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Dial Up", "Crown Down", "On Wrist").forEach { pos ->
-                        FilterChip(
-                            selected = position == pos,
-                            onClick = { position = pos },
-                            label = { Text(pos) },
-                        )
+                        FilterChip(selected = position == pos, onClick = { position = pos }, label = { Text(pos) })
                     }
                 }
                 errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -625,13 +641,9 @@ private fun DriftLogDialog(
                     }
                 },
                 modifier = Modifier.testTag("drift_save_button"),
-            ) {
-                Text("Log Rate")
-            }
+            ) { Text("Log Rate") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

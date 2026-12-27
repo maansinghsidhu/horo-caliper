@@ -298,7 +298,7 @@ class PlayBillingEntitlementRepository(
                 statusMessage =
                     when {
                         activeProductId != null -> "HoroCaliper Pro active ($activeProductId)"
-                        pending -> "Payment pending confirmation â€” Pro unlocks once settled."
+                        pending -> "Payment pending confirmation Ã¢â‚¬â€ Pro unlocks once settled."
                         else -> current.statusMessage
                     },
             )

@@ -73,8 +73,8 @@ class WatchRotationGlanceWidget : GlanceAppWidget() {
                 val lug = CaliperEngine.formatMm(w.lugWidthMm)
                 RotationWidgetSnapshot(
                     watchTitle = "${w.brand} ${w.model}".trim(),
-                    caliberLine = "${w.caliber.ifBlank { "Mechanical" }} Â· ${w.beatRateVph} vph",
-                    geometryLine = "$dia mm case Â· $lug mm lugs",
+                    caliberLine = "${w.caliber.ifBlank { "Mechanical" }} Ã‚Â· ${w.beatRateVph} vph",
+                    geometryLine = "$dia mm case Ã‚Â· $lug mm lugs",
                     driftLine = TimepieceAnalytics.formatDrift(latestDrift),
                 )
             }
@@ -96,7 +96,7 @@ class WatchRotationGlanceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.Horizontal.Start,
             ) {
                 Text(
-                    text = "ROTATION Â· HOROCALIPER",
+                    text = "ROTATION Ã‚Â· HOROCALIPER",
                     style = TextStyle(
                         color = GlanceTheme.colors.primary,
                         fontSize = 11.sp,

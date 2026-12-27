@@ -51,6 +51,7 @@ import com.northfield.horocaliper.domain.HallmarkOrigin
 import com.northfield.horocaliper.domain.PreciousMetal
 import com.northfield.horocaliper.domain.WatchHouse
 import com.northfield.horocaliper.ui.state.HoroViewModel
+import com.northfield.horocaliper.ui.state.ReferenceAction
 import com.northfield.horocaliper.ui.state.ReferenceStudioState
 import com.northfield.horocaliper.ui.state.ReferenceTab
 import com.northfield.horocaliper.ui.state.StudioDestination
@@ -63,10 +64,7 @@ fun HallmarksScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
@@ -76,16 +74,13 @@ fun HallmarksScreen(
         )
 
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ReferenceTab.entries.forEach { tab ->
                 FilterChip(
                     selected = state.activeTab == tab,
-                    onClick = { viewModel.selectReferenceTab(tab) },
+                    onClick = { viewModel.onReference(ReferenceAction.SelectTab(tab)) },
                     label = { Text(tab.label) },
                     modifier = Modifier.testTag("ref_tab_${tab.name.lowercase()}"),
                 )
@@ -117,27 +112,21 @@ private fun HallmarksTabBody(
 
     OutlinedTextField(
         value = state.hallmarkQuery,
-        onValueChange = viewModel::updateHallmarkQuery,
+        onValueChange = { viewModel.onReference(ReferenceAction.UpdateHallmarkQuery(it)) },
         label = { Text("Search punch, purity (750, 585, 925), or animal mark") },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         singleLine = true,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("hallmark_search_input"),
+        modifier = Modifier.fillMaxWidth().testTag("hallmark_search_input"),
     )
 
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         HallmarkOrigin.entries.forEach { origin ->
             FilterChip(
                 selected = state.selectedOrigin == origin,
-                onClick = { viewModel.selectHallmarkOrigin(origin) },
+                onClick = { viewModel.onReference(ReferenceAction.SelectOrigin(origin)) },
                 label = { Text(origin.label) },
             )
         }
@@ -146,25 +135,20 @@ private fun HallmarksTabBody(
                 selected = state.selectedMetal == metal,
                 onClick = {
                     val next = if (state.selectedMetal == metal) PreciousMetal.ALL else metal
-                    viewModel.selectHallmarkMetal(next)
+                    viewModel.onReference(ReferenceAction.SelectMetal(next))
                 },
                 label = { Text(metal.label) },
             )
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (entries.isEmpty()) {
             item {
                 EmptyReferenceCard("No hallmarks matched '${state.hallmarkQuery}'. Clear filters to view all 16 marks.")
             }
         } else {
-            items(entries, key = { it.id }) { entry ->
-                HallmarkCard(entry)
-            }
+            items(entries, key = { it.id }) { entry -> HallmarkCard(entry) }
         }
     }
 }
@@ -179,10 +163,7 @@ private fun HallmarkCard(entry: HallmarkEntry) {
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -204,11 +185,7 @@ private fun HallmarkCard(entry: HallmarkEntry) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.secondary,
             )
-            Text(
-                text = entry.motifDescription,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Text(text = entry.motifDescription, style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = entry.assayNote,
                 style = MaterialTheme.typography.bodyMedium,
@@ -223,35 +200,22 @@ private fun CalibersTabBody(
     state: ReferenceStudioState,
     viewModel: HoroViewModel,
 ) {
-    val calibers =
-        remember(state.caliberQuery) {
-            HallmarkAndCaliberDatabase.searchCalibers(state.caliberQuery)
-        }
+    val calibers = remember(state.caliberQuery) { HallmarkAndCaliberDatabase.searchCalibers(state.caliberQuery) }
 
     OutlinedTextField(
         value = state.caliberQuery,
-        onValueChange = viewModel::updateCaliberQuery,
+        onValueChange = { viewModel.onReference(ReferenceAction.UpdateCaliberQuery(it)) },
         label = { Text("Search caliber (Valjoux 72, 321, 2824, 3135, 6139)") },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         singleLine = true,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("caliber_search_input"),
+        modifier = Modifier.fillMaxWidth().testTag("caliber_search_input"),
     )
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (calibers.isEmpty()) {
-            item {
-                EmptyReferenceCard("No calibers matched '${state.caliberQuery}'.")
-            }
+            item { EmptyReferenceCard("No calibers matched '${state.caliberQuery}'.") }
         } else {
-            items(calibers, key = { it.id }) { caliber ->
-                CaliberCard(caliber)
-            }
+            items(calibers, key = { it.id }) { caliber -> CaliberCard(caliber) }
         }
     }
 }
@@ -266,18 +230,11 @@ private fun CaliberCard(caliber: CaliberEntry) {
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     text = "${caliber.maker} ${caliber.caliberName}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "${caliber.beatRateVph} vph",
@@ -292,11 +249,7 @@ private fun CaliberCard(caliber: CaliberEntry) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.secondary,
             )
-            Text(
-                text = caliber.complication,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Text(text = caliber.complication, style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = "Service Note: ${caliber.serviceNote}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -312,23 +265,17 @@ private fun SerialEstimatorTabBody(
     viewModel: HoroViewModel,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             WatchHouse.entries.forEach { house ->
                 FilterChip(
                     selected = state.selectedHouse == house,
-                    onClick = { viewModel.selectWatchHouse(house) },
+                    onClick = { viewModel.onReference(ReferenceAction.SelectHouse(house)) },
                     label = { Text(house.displayName) },
                 )
             }
@@ -336,13 +283,10 @@ private fun SerialEstimatorTabBody(
 
         OutlinedTextField(
             value = state.serialInput,
-            onValueChange = viewModel::updateSerialInput,
+            onValueChange = { viewModel.onReference(ReferenceAction.UpdateSerialInput(it)) },
             label = { Text("Movement / Case Serial (${state.selectedHouse.placeholder})") },
             singleLine = true,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("serial_number_input"),
+            modifier = Modifier.fillMaxWidth().testTag("serial_number_input"),
         )
 
         val estimate = state.serialEstimate
@@ -354,10 +298,7 @@ private fun SerialEstimatorTabBody(
                     .fillMaxWidth()
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (estimate == null) {
                     Text(
                         text = "Enter at least 4 characters of a ${state.selectedHouse.displayName} serial.",
@@ -373,7 +314,6 @@ private fun SerialEstimatorTabBody(
                     Text(
                         text = estimate.estimatedPeriod,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.testTag("serial_estimate_result"),
                     )
                     Text(
@@ -396,115 +336,43 @@ private fun AiMacroTabBody(
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
-                viewModel.loadMacroPhotoFromUri(uri)
+                viewModel.onReference(ReferenceAction.LoadMacroPhoto(uri))
             }
         }
 
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = MaterialTheme.shapes.medium,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Gemini 2.5 Flash Caseback & Dial Analyzer",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text =
-                        "Reads tiny movement bridge caliber engravings, serial-year hints, " +
-                            "and inner-caseback precious-metal assay stamps from macro photos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!isPro) {
-                    Button(
-                        onClick = { viewModel.navigateTo(StudioDestination.PRO_SYNC) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Outlined.Lock, contentDescription = null)
-                        Spacer(Modifier.padding(horizontal = 4.dp))
-                        Text("Unlock Pro for AI Macro Inspection")
-                    }
-                }
-            }
-        }
+        AiMacroIntroCard(
+            isPro = isPro,
+            onUnlockPro = { viewModel.navigateTo(StudioDestination.PRO_SYNC) },
+        )
 
-        val previewBmp = remember(state.macroBitmap) { state.macroBitmap?.asImageBitmap() }
-        if (previewBmp != null) {
+        state.macroBitmap?.let { bmp ->
+            val previewBmp = remember(bmp) { bmp.asImageBitmap() }
             Image(
                 bitmap = previewBmp,
                 contentDescription = "Selected macro watch photo",
                 contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(170.dp)
-                        .clip(RoundedCornerShape(14.dp)),
+                modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)),
             )
         }
 
         OutlinedTextField(
             value = state.macroHintInput,
-            onValueChange = viewModel::updateMacroHintInput,
+            onValueChange = { viewModel.onReference(ReferenceAction.UpdateMacroHint(it)) },
             label = { Text("Visible Engraving / Hallmark Hint (e.g. Omega 564 750 Helvetia)") },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("macro_hint_input"),
+            modifier = Modifier.fillMaxWidth().testTag("macro_hint_input"),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlinedButton(
-                onClick = {
-                    picker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
-                Spacer(Modifier.padding(horizontal = 3.dp))
-                Text("Pick Photo")
-            }
-            Button(
-                onClick = viewModel::runAiMacroAnalysis,
-                enabled = !state.isAnalyzingMacro,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .testTag("run_ai_macro_button"),
-            ) {
-                if (state.isAnalyzingMacro) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
-                    Spacer(Modifier.padding(horizontal = 3.dp))
-                    Text("Analyze Macro")
-                }
-            }
-        }
+        AiMacroButtonsRow(
+            isAnalyzing = state.isAnalyzingMacro,
+            onPickPhoto = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onAnalyze = { viewModel.onReference(ReferenceAction.RunAiMacro) },
+        )
 
         state.macroError?.let { err ->
             Text(text = err, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -513,8 +381,73 @@ private fun AiMacroTabBody(
         state.macroResult?.let { result ->
             ProvenanceResultCard(
                 result = result,
-                onSaveToVault = { viewModel.createWatchDraftFromAiResult(result) },
+                onSaveToVault = { viewModel.onReference(ReferenceAction.CreateWatchFromAi(result)) },
             )
+        }
+    }
+}
+
+@Composable
+private fun AiMacroIntroCard(
+    isPro: Boolean,
+    onUnlockPro: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.medium,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Gemini 2.5 Flash Caseback & Dial Analyzer", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text =
+                    "Reads tiny movement bridge caliber engravings, serial-year hints, " +
+                        "and inner-caseback precious-metal assay stamps from macro photos.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!isPro) {
+                Button(onClick = onUnlockPro, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null)
+                    Spacer(Modifier.padding(horizontal = 4.dp))
+                    Text("Unlock Pro for AI Macro Inspection")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiMacroButtonsRow(
+    isAnalyzing: Boolean,
+    onPickPhoto: () -> Unit,
+    onAnalyze: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
+            Spacer(Modifier.padding(horizontal = 3.dp))
+            Text("Pick Photo")
+        }
+        Button(
+            onClick = onAnalyze,
+            enabled = !isAnalyzing,
+            modifier = Modifier.weight(1f).testTag("run_ai_macro_button"),
+        ) {
+            if (isAnalyzing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.height(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            } else {
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.padding(horizontal = 3.dp))
+                Text("Analyze Macro")
+            }
         }
     }
 }
@@ -533,10 +466,7 @@ private fun ProvenanceResultCard(
                 .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
                 .testTag("ai_result_card"),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = result.sourceMode.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
@@ -554,11 +484,7 @@ private fun ProvenanceResultCard(
             )
             Button(
                 onClick = onSaveToVault,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .testTag("save_ai_to_vault_button"),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("save_ai_to_vault_button"),
             ) {
                 Icon(Icons.Outlined.Watch, contentDescription = null)
                 Spacer(Modifier.padding(horizontal = 4.dp))

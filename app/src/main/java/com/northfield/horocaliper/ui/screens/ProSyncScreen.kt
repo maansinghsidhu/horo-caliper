@@ -44,6 +44,8 @@ import com.northfield.horocaliper.data.cloud.CloudSyncState
 import com.northfield.horocaliper.data.local.ThemeMode
 import com.northfield.horocaliper.data.local.UserPreferences
 import com.northfield.horocaliper.ui.state.HoroViewModel
+import com.northfield.horocaliper.ui.state.ProSyncAction
+import com.northfield.horocaliper.ui.state.VaultAction
 
 @Composable
 fun ProSyncScreen(
@@ -59,7 +61,7 @@ fun ProSyncScreen(
     val importBackupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
-                viewModel.importJsonBackupFromUri(uri)
+                viewModel.onVault(VaultAction.ImportJsonBackup(uri))
             }
         }
 
@@ -83,15 +85,15 @@ fun ProSyncScreen(
             entitlementState = entitlementState,
             onSelectPlan = { plan ->
                 if (activity != null) {
-                    viewModel.launchProPurchase(activity, plan)
+                    viewModel.onProSync(ProSyncAction.LaunchPurchase(activity, plan))
                 }
             },
-            onRestore = viewModel::restorePurchases,
+            onRestore = { viewModel.onProSync(ProSyncAction.RestorePurchases) },
         )
 
         OfflinePreviewSwitchCard(
             isPreviewEnabled = preferences.proPreviewEnabled,
-            onToggle = viewModel::setDebugPreviewPro,
+            onToggle = { viewModel.onProSync(ProSyncAction.SetDebugPreview(it)) },
         )
 
         CloudSyncCard(
@@ -99,21 +101,21 @@ fun ProSyncScreen(
             isPro = entitlementState.isPro,
             onSignIn = {
                 if (activity != null) {
-                    viewModel.signInWithGoogle(activity)
+                    viewModel.onProSync(ProSyncAction.SignInGoogle(activity))
                 }
             },
-            onSyncNow = viewModel::syncCloudNow,
-            onSignOut = viewModel::signOut,
+            onSyncNow = { viewModel.onProSync(ProSyncAction.SyncCloudNow) },
+            onSignOut = { viewModel.onProSync(ProSyncAction.SignOut) },
         )
 
         BackupAndAppearanceCard(
             preferences = preferences,
-            onExportJson = viewModel::exportJsonBackup,
+            onExportJson = { viewModel.onVault(VaultAction.ExportJsonBackup) },
             onImportJson = {
                 importBackupLauncher.launch(arrayOf("application/json", "text/plain"))
             },
-            onSelectTheme = viewModel::setThemeMode,
-            onToggleDynamicColor = viewModel::setDynamicColor,
+            onSelectTheme = { viewModel.onProSync(ProSyncAction.SetThemeMode(it)) },
+            onToggleDynamicColor = { viewModel.onProSync(ProSyncAction.SetDynamicColor(it)) },
             onOpenPrivacy = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_POLICY_URL))
                 runCatching { context.startActivity(intent) }
@@ -139,19 +141,9 @@ private fun ProStatusBanner(entitlementState: EntitlementState) {
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Verified,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     text =
                         when {
@@ -195,14 +187,8 @@ private fun ProUpgradePlansCard(
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Upgrade to HoroCaliper Pro",
-                style = MaterialTheme.typography.titleMedium,
-            )
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Upgrade to HoroCaliper Pro", style = MaterialTheme.typography.titleMedium)
             entitlementState.offers.forEach { offer ->
                 val isBestValue = offer.plan == ProPlan.YEARLY
                 val title =
@@ -221,24 +207,18 @@ private fun ProUpgradePlansCard(
                     Button(
                         onClick = { onSelectPlan(offer.plan) },
                         modifier = Modifier.fillMaxWidth().testTag(tag),
-                    ) {
-                        Text("$title â€” ${offer.formattedPrice}")
-                    }
+                    ) { Text("$title â€” ${offer.formattedPrice}") }
                 } else {
                     OutlinedButton(
                         onClick = { onSelectPlan(offer.plan) },
                         modifier = Modifier.fillMaxWidth().testTag(tag),
-                    ) {
-                        Text("$title â€” ${offer.formattedPrice}")
-                    }
+                    ) { Text("$title â€” ${offer.formattedPrice}") }
                 }
             }
             TextButton(
                 onClick = onRestore,
                 modifier = Modifier.align(Alignment.End).testTag("restore_purchases_button"),
-            ) {
-                Text("Restore Purchases")
-            }
+            ) { Text("Restore Purchases") }
         }
     }
 }
@@ -259,10 +239,7 @@ private fun OfflinePreviewSwitchCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = "Offline Pro Preview (Test Mode)",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text("Offline Pro Preview (Test Mode)", style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "Evaluate AI Macro, PDF Dossiers & Caliber Matrix offline before purchasing.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -294,14 +271,8 @@ private fun CloudSyncCard(
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Optional Multi-Device Cloud Sync",
-                style = MaterialTheme.typography.titleMedium,
-            )
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Optional Multi-Device Cloud Sync", style = MaterialTheme.typography.titleMedium)
             Text(
                 text =
                     if (cloudSyncState.signedInEmail != null) {
@@ -313,31 +284,17 @@ private fun CloudSyncCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             cloudSyncState.statusMessage?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
+                Text(msg, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (cloudSyncState.signedInUid == null) {
                     OutlinedButton(
                         onClick = onSignIn,
                         enabled = !cloudSyncState.isBusy,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Sign in with Google")
-                    }
+                    ) { Text("Sign in with Google") }
                 } else {
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Sign Out")
-                    }
+                    OutlinedButton(onClick = onSignOut, modifier = Modifier.weight(1f)) { Text("Sign Out") }
                 }
                 Button(
                     onClick = onSyncNow,
@@ -370,15 +327,9 @@ private fun BackupAndAppearanceCard(
                 .fillMaxWidth()
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Backup & Instrument Display", style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onExportJson, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Outlined.FileUpload, contentDescription = null)
                     Spacer(Modifier.padding(horizontal = 2.dp))
@@ -390,7 +341,6 @@ private fun BackupAndAppearanceCard(
                     Text("Import JSON")
                 }
             }
-
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { mode ->
                     FilterChip(
@@ -400,7 +350,6 @@ private fun BackupAndAppearanceCard(
                     )
                 }
             }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -409,7 +358,6 @@ private fun BackupAndAppearanceCard(
                 Text("Material You Dynamic Color", style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = preferences.useDynamicColor, onCheckedChange = onToggleDynamicColor)
             }
-
             TextButton(onClick = onOpenPrivacy) {
                 Icon(Icons.Outlined.OpenInNew, contentDescription = null)
                 Spacer(Modifier.padding(horizontal = 3.dp))

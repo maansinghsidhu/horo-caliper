@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Spacer
@@ -56,15 +56,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.northfield.horocaliper.data.billing.EntitlementState
+import com.northfield.horocaliper.data.cloud.CloudSyncState
 import com.northfield.horocaliper.data.export.PdfDossierGenerator
+import com.northfield.horocaliper.data.local.CaliperMeasurementEntity
+import com.northfield.horocaliper.data.local.TimepieceEntity
+import com.northfield.horocaliper.data.local.UserPreferences
 import com.northfield.horocaliper.domain.CaliperEngine
 import com.northfield.horocaliper.domain.ReferenceObject
 import com.northfield.horocaliper.ui.screens.CaliperScreen
 import com.northfield.horocaliper.ui.screens.HallmarksScreen
 import com.northfield.horocaliper.ui.screens.ProSyncScreen
 import com.northfield.horocaliper.ui.screens.WatchBoxScreen
+import com.northfield.horocaliper.ui.state.CaliperAction
+import com.northfield.horocaliper.ui.state.CaliperStudioState
 import com.northfield.horocaliper.ui.state.HoroViewModel
+import com.northfield.horocaliper.ui.state.ReferenceStudioState
 import com.northfield.horocaliper.ui.state.StudioDestination
+import com.northfield.horocaliper.ui.state.VaultAction
 import com.northfield.horocaliper.ui.state.WatchBoxUiState
 import com.northfield.horocaliper.ui.theme.HoroCaliperTheme
 import kotlinx.coroutines.launch
@@ -103,10 +112,7 @@ fun HoroCaliperRoot(
         viewModel.consumeShareRequest()
     }
 
-    HoroCaliperTheme(
-        themeMode = prefs.themeMode,
-        useDynamicColor = prefs.useDynamicColor,
-    ) {
+    HoroCaliperTheme(themeMode = prefs.themeMode, useDynamicColor = prefs.useDynamicColor) {
         Box(
             modifier =
                 modifier
@@ -114,102 +120,105 @@ fun HoroCaliperRoot(
                     .semantics { testTagsAsResourceId = true }
                     .imePadding(),
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isExpanded = maxWidth >= 600.dp
-                if (isExpanded) {
-                    PermanentNavigationDrawer(
-                        drawerContent = {
-                            PermanentDrawerSheet(modifier = Modifier.width(276.dp)) {
-                                VaultDrawerContent(
-                                    destination = destination,
-                                    watchBoxState = watchBoxState,
-                                    onSelectDestination = viewModel::navigateTo,
-                                    onSelectReference = {
-                                        viewModel.selectReferenceObject(it)
-                                        viewModel.navigateTo(StudioDestination.CALIPER)
-                                    },
-                                    onLoadWatch = { watch -> viewModel.loadWatchIntoCaliper(watch) },
-                                )
-                            }
-                        },
-                    ) {
-                        StudioScaffold(
-                            isExpanded = true,
-                            destination = destination,
-                            isPro = entitlementState.isPro,
-                            snackbarHostState = snackbarHostState,
-                            onOpenDrawer = {},
-                            onNavigate = viewModel::navigateTo,
-                        ) { innerPadding ->
-                            ActiveStudioPane(
-                                destination = destination,
-                                viewModel = viewModel,
-                                caliperState = caliperState,
-                                referenceState = referenceState,
-                                watchBoxState = watchBoxState,
-                                recentMeasurements = recentMeasurements,
-                                entitlementState = entitlementState,
-                                cloudSyncState = cloudSyncState,
-                                prefs = prefs,
-                                pendingWatchDraft = pendingWatchDraft,
-                                openDriftWatchId = openDriftWatchId,
-                                modifier = Modifier.padding(innerPadding),
-                            )
-                        }
-                    }
-                } else {
-                    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-                    val scope = rememberCoroutineScope()
-                    ModalNavigationDrawer(
-                        drawerState = drawerState,
-                        drawerContent = {
-                            ModalDrawerSheet(modifier = Modifier.width(292.dp)) {
-                                VaultDrawerContent(
-                                    destination = destination,
-                                    watchBoxState = watchBoxState,
-                                    onSelectDestination = {
-                                        viewModel.navigateTo(it)
-                                        scope.launch { drawerState.close() }
-                                    },
-                                    onSelectReference = {
-                                        viewModel.selectReferenceObject(it)
-                                        viewModel.navigateTo(StudioDestination.CALIPER)
-                                        scope.launch { drawerState.close() }
-                                    },
-                                    onLoadWatch = { watch ->
-                                        viewModel.loadWatchIntoCaliper(watch)
-                                        scope.launch { drawerState.close() }
-                                    },
-                                )
-                            }
-                        },
-                    ) {
-                        StudioScaffold(
-                            isExpanded = false,
-                            destination = destination,
-                            isPro = entitlementState.isPro,
-                            snackbarHostState = snackbarHostState,
-                            onOpenDrawer = { scope.launch { drawerState.open() } },
-                            onNavigate = viewModel::navigateTo,
-                        ) { innerPadding ->
-                            ActiveStudioPane(
-                                destination = destination,
-                                viewModel = viewModel,
-                                caliperState = caliperState,
-                                referenceState = referenceState,
-                                watchBoxState = watchBoxState,
-                                recentMeasurements = recentMeasurements,
-                                entitlementState = entitlementState,
-                                cloudSyncState = cloudSyncState,
-                                prefs = prefs,
-                                pendingWatchDraft = pendingWatchDraft,
-                                openDriftWatchId = openDriftWatchId,
-                                modifier = Modifier.padding(innerPadding),
-                            )
-                        }
-                    }
-                }
+            AdaptiveVaultShell(
+                viewModel = viewModel,
+                destination = destination,
+                snackbarHostState = snackbarHostState,
+                caliperState = caliperState,
+                referenceState = referenceState,
+                watchBoxState = watchBoxState,
+                recentMeasurements = recentMeasurements,
+                entitlementState = entitlementState,
+                cloudSyncState = cloudSyncState,
+                prefs = prefs,
+                pendingWatchDraft = pendingWatchDraft,
+                openDriftWatchId = openDriftWatchId,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdaptiveVaultShell(
+    viewModel: HoroViewModel,
+    destination: StudioDestination,
+    snackbarHostState: SnackbarHostState,
+    caliperState: CaliperStudioState,
+    referenceState: ReferenceStudioState,
+    watchBoxState: WatchBoxUiState,
+    recentMeasurements: List<CaliperMeasurementEntity>,
+    entitlementState: EntitlementState,
+    cloudSyncState: CloudSyncState,
+    prefs: UserPreferences,
+    pendingWatchDraft: TimepieceEntity?,
+    openDriftWatchId: String?,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isExpanded = maxWidth >= 600.dp
+        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+        val scope = rememberCoroutineScope()
+
+        val drawerContent: @Composable () -> Unit = {
+            VaultDrawerContent(
+                destination = destination,
+                watchBoxState = watchBoxState,
+                onSelectDestination = {
+                    viewModel.navigateTo(it)
+                    if (!isExpanded) scope.launch { drawerState.close() }
+                },
+                onSelectReference = {
+                    viewModel.onCaliper(CaliperAction.SelectReference(it))
+                    viewModel.navigateTo(StudioDestination.CALIPER)
+                    if (!isExpanded) scope.launch { drawerState.close() }
+                },
+                onLoadWatch = { watch ->
+                    viewModel.onVault(VaultAction.LoadWatchInCaliper(watch))
+                    if (!isExpanded) scope.launch { drawerState.close() }
+                },
+            )
+        }
+
+        val mainContent: @Composable () -> Unit = {
+            StudioScaffold(
+                isExpanded = isExpanded,
+                destination = destination,
+                isPro = entitlementState.isPro,
+                snackbarHostState = snackbarHostState,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+                onNavigate = viewModel::navigateTo,
+            ) { innerPadding ->
+                ActiveStudioPane(
+                    destination = destination,
+                    viewModel = viewModel,
+                    caliperState = caliperState,
+                    referenceState = referenceState,
+                    watchBoxState = watchBoxState,
+                    recentMeasurements = recentMeasurements,
+                    entitlementState = entitlementState,
+                    cloudSyncState = cloudSyncState,
+                    prefs = prefs,
+                    pendingWatchDraft = pendingWatchDraft,
+                    openDriftWatchId = openDriftWatchId,
+                    modifier = Modifier.padding(innerPadding),
+                )
             }
+        }
+
+        if (isExpanded) {
+            PermanentNavigationDrawer(
+                drawerContent = {
+                    PermanentDrawerSheet(modifier = Modifier.width(276.dp)) { drawerContent() }
+                },
+                content = mainContent,
+            )
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet(modifier = Modifier.width(292.dp)) { drawerContent() }
+                },
+                content = mainContent,
+            )
         }
     }
 }
@@ -223,7 +232,7 @@ private fun StudioScaffold(
     snackbarHostState: SnackbarHostState,
     onOpenDrawer: () -> Unit,
     onNavigate: (StudioDestination) -> Unit,
-    content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -285,7 +294,7 @@ private fun VaultDrawerContent(
     watchBoxState: WatchBoxUiState,
     onSelectDestination: (StudioDestination) -> Unit,
     onSelectReference: (ReferenceObject) -> Unit,
-    onLoadWatch: (com.northfield.horocaliper.data.local.TimepieceEntity) -> Unit,
+    onLoadWatch: (TimepieceEntity) -> Unit,
 ) {
     Column(
         modifier =
@@ -327,9 +336,7 @@ private fun VaultDrawerContent(
             watchBoxState.watches.take(8).forEach { item ->
                 val w = item.timepiece
                 NavigationDrawerItem(
-                    label = {
-                        Text("${w.brand} ${w.model} (${CaliperEngine.formatMm(w.lugWidthMm)}mm)")
-                    },
+                    label = { Text("${w.brand} ${w.model} (${CaliperEngine.formatMm(w.lugWidthMm)}mm)") },
                     selected = false,
                     onClick = { onLoadWatch(w) },
                 )
@@ -343,14 +350,14 @@ private fun VaultDrawerContent(
 private fun ActiveStudioPane(
     destination: StudioDestination,
     viewModel: HoroViewModel,
-    caliperState: com.northfield.horocaliper.ui.state.CaliperStudioState,
-    referenceState: com.northfield.horocaliper.ui.state.ReferenceStudioState,
+    caliperState: CaliperStudioState,
+    referenceState: ReferenceStudioState,
     watchBoxState: WatchBoxUiState,
-    recentMeasurements: List<com.northfield.horocaliper.data.local.CaliperMeasurementEntity>,
-    entitlementState: com.northfield.horocaliper.data.billing.EntitlementState,
-    cloudSyncState: com.northfield.horocaliper.data.cloud.CloudSyncState,
-    prefs: com.northfield.horocaliper.data.local.UserPreferences,
-    pendingWatchDraft: com.northfield.horocaliper.data.local.TimepieceEntity?,
+    recentMeasurements: List<CaliperMeasurementEntity>,
+    entitlementState: EntitlementState,
+    cloudSyncState: CloudSyncState,
+    prefs: UserPreferences,
+    pendingWatchDraft: TimepieceEntity?,
     openDriftWatchId: String?,
     modifier: Modifier = Modifier,
 ) {
