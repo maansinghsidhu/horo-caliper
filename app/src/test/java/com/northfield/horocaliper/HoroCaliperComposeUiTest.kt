@@ -26,11 +26,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.Test
-import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h915dp")
 class HoroCaliperComposeUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
