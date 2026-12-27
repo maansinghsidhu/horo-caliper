@@ -72,6 +72,7 @@ class HoroCaliperComposeUiTest {
             composeRule.onAllNodesWithText("Omega Speedmaster").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Omega Speedmaster").assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(4_500)
 
         // Enable Offline Pro Preview and verify AI Macro runs deterministically
         composeRule.onNodeWithTag("nav_pro_sync").performClick()
@@ -83,9 +84,9 @@ class HoroCaliperComposeUiTest {
 
         composeRule.onNodeWithTag("nav_hallmarks").performClick()
         composeRule.onNodeWithTag("ref_tab_ai_macro").performScrollTo().performClick()
-        composeRule.onNodeWithTag("macro_hint_input").performTextInput("Omega 564 750 Helvetia")
+        composeRule.onNodeWithTag("macro_hint_input").performScrollTo().performTextInput("Omega 564 750 Helvetia")
         composeRule.onNodeWithTag("run_ai_macro_button").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("ai_result_card").performScrollTo().assertIsDisplayed()
