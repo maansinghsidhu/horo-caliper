@@ -62,11 +62,14 @@ class CasebackAiAnalyzer(private val context: Context) : CasebackAnalyzer {
     override suspend fun analyzeMacro(
         userHint: String,
         bitmap: Bitmap?,
-    ): Result<CasebackProvenanceResult> =
-        withContext(Dispatchers.IO) {
+    ): Result<CasebackProvenanceResult> {
+        if (bitmap == null) {
+            return Result.success(buildOfflineFallback(userHint, hasPhoto = false))
+        }
+        return withContext(Dispatchers.IO) {
             val firebaseReady = FirebaseApp.getApps(context).isNotEmpty()
-            if (!firebaseReady || bitmap == null) {
-                return@withContext Result.success(buildOfflineFallback(userHint, hasPhoto = bitmap != null))
+            if (!firebaseReady) {
+                return@withContext Result.success(buildOfflineFallback(userHint, hasPhoto = true))
             }
 
             runCatching {
@@ -100,6 +103,7 @@ class CasebackAiAnalyzer(private val context: Context) : CasebackAnalyzer {
                 )
             }
         }
+    }
 
     internal fun buildOfflineFallback(
         userHint: String,
