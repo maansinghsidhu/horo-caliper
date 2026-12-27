@@ -3,6 +3,7 @@ package com.northfield.horocaliper
 import android.app.Activity
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -89,8 +90,10 @@ class HoroCaliperComposeUiTest {
         composeRule.onNodeWithTag("nav_hallmarks").performClick()
         composeRule.onNodeWithTag("ref_tab_ai_macro").performScrollTo().performClick()
         composeRule.onNodeWithTag("macro_hint_input").performScrollTo().performTextInput("Omega 564 750 Helvetia")
-        composeRule.onNodeWithTag("run_ai_macro_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("run_ai_macro_button").performScrollTo().assertIsEnabled().performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
+            ShadowLooper.runUiThreadTasks()
             composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("ai_result_card").performScrollTo().assertIsDisplayed()
