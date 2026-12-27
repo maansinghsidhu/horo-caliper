@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.northfield.horocaliper.data.ai.CasebackAiAnalyzer
@@ -23,9 +26,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.Test
+import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h915dp")
 class HoroCaliperComposeUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
@@ -35,8 +40,9 @@ class HoroCaliperComposeUiTest {
         composeRule.onNodeWithTag("vernier_caliper_canvas").assertIsDisplayed()
         composeRule.onNodeWithTag("caliper_live_readout").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("axis_chip_lug_width").performClick()
-        composeRule.onNodeWithTag("nudge_plus_button").performClick()
+        composeRule.onNodeWithTag("axis_chip_lug_width").performScrollTo().performClick()
+        composeRule.onNodeWithTag("nudge_plus_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("caliper_live_readout").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Lug Width: 20.5 mm").assertIsDisplayed()
     }
 
@@ -46,14 +52,17 @@ class HoroCaliperComposeUiTest {
         composeRule.onNodeWithTag("hallmark_search_input").performTextInput("Helvetia")
         composeRule.onNodeWithText("Helvetia Bust").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("ref_tab_serial").performClick()
+        composeRule.onNodeWithTag("ref_tab_serial").performScrollTo().performClick()
         composeRule.onNodeWithTag("serial_number_input").performTextInput("24501999")
-        composeRule.onNodeWithTag("serial_estimate_result").assertIsDisplayed()
+        composeRule.onNodeWithTag("serial_estimate_result").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun watchBoxCreatesEntryAndProPreviewUnlocksAiMacro() {
         composeRule.onNodeWithTag("nav_watchbox").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("empty_add_watch_button").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("empty_add_watch_button").performClick()
 
         composeRule.onNodeWithTag("watch_editor_brand").performTextInput("Omega")
@@ -61,17 +70,26 @@ class HoroCaliperComposeUiTest {
         composeRule.onNodeWithTag("watch_editor_caliber").performTextInput("Cal. 321")
         composeRule.onNodeWithTag("watch_editor_save").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Omega Speedmaster").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Omega Speedmaster").assertIsDisplayed()
 
         // Enable Offline Pro Preview and verify AI Macro runs deterministically
         composeRule.onNodeWithTag("nav_pro_sync").performClick()
-        composeRule.onNodeWithTag("pro_preview_switch").performClick()
+        composeRule.onNodeWithTag("pro_preview_switch").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("PRO").fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.onNodeWithTag("nav_hallmarks").performClick()
-        composeRule.onNodeWithTag("ref_tab_ai_macro").performClick()
+        composeRule.onNodeWithTag("ref_tab_ai_macro").performScrollTo().performClick()
         composeRule.onNodeWithTag("macro_hint_input").performTextInput("Omega 564 750 Helvetia")
-        composeRule.onNodeWithTag("run_ai_macro_button").performClick()
-        composeRule.onNodeWithTag("ai_result_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("run_ai_macro_button").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("ai_result_card").performScrollTo().assertIsDisplayed()
     }
 
     @Test

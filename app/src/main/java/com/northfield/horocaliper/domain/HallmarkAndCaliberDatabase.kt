@@ -87,13 +87,12 @@ object HallmarkAndCaliberDatabase {
     }
 
     fun searchCalibers(query: String): List<CaliberEntry> {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return calibers
+        val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (tokens.isEmpty()) return calibers
         return calibers.filter { entry ->
-            entry.maker.lowercase().contains(q) ||
-                entry.caliberName.lowercase().contains(q) ||
-                entry.complication.lowercase().contains(q) ||
-                entry.beatRateVph.toString().contains(q)
+            val searchable =
+                "${entry.maker} ${entry.caliberName} ${entry.complication} ${entry.beatRateVph}".lowercase()
+            tokens.all { token -> searchable.contains(token) }
         }
     }
 

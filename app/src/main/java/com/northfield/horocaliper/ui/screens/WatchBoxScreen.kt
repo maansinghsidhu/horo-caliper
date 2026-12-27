@@ -532,42 +532,7 @@ private fun WatchEditorFormFields(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = draft.diameter,
-                onValueChange = { onChange(draft.copy(diameter = it)) },
-                label = { Text("Dia mm") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = draft.lugToLug,
-                onValueChange = { onChange(draft.copy(lugToLug = it)) },
-                label = { Text("L2L mm") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = draft.lugWidth,
-                onValueChange = { onChange(draft.copy(lugWidth = it)) },
-                label = { Text("Lug mm") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = draft.thickness,
-                onValueChange = { onChange(draft.copy(thickness = it)) },
-                label = { Text("Thick mm") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        WatchEditorDimensionsRows(draft = draft, onChange = onChange)
         OutlinedTextField(
             value = draft.hallmark,
             onValueChange = { onChange(draft.copy(hallmark = it)) },
@@ -578,6 +543,49 @@ private fun WatchEditorFormFields(
         errorMsg?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+@Composable
+private fun WatchEditorDimensionsRows(
+    draft: WatchEditorDraftState,
+    onChange: (WatchEditorDraftState) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.diameter,
+            onValueChange = { onChange(draft.copy(diameter = it)) },
+            label = { Text("Dia mm") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = draft.lugToLug,
+            onValueChange = { onChange(draft.copy(lugToLug = it)) },
+            label = { Text("L2L mm") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.lugWidth,
+            onValueChange = { onChange(draft.copy(lugWidth = it)) },
+            label = { Text("Lug mm") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = draft.thickness,
+            onValueChange = { onChange(draft.copy(thickness = it)) },
+            label = { Text("Thick mm") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

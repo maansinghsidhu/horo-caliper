@@ -144,11 +144,23 @@ class CasebackAiAnalyzer(private val context: Context) : CasebackAnalyzer {
             }
         }
 
-    private fun findCaliberMatch(hintLower: String): CaliberEntry? =
-        HallmarkAndCaliberDatabase.calibers.firstOrNull { cal ->
-            hintLower.contains(cal.maker.lowercase()) ||
-                hintLower.contains(cal.caliberName.lowercase().removePrefix("cal. "))
+    private fun findCaliberMatch(hintLower: String): CaliberEntry? {
+        val byCaliber =
+            HallmarkAndCaliberDatabase.calibers.firstOrNull { cal ->
+                cal.caliberName
+                    .lowercase()
+                    .removePrefix("cal. ")
+                    .removePrefix("el primero cal. ")
+                    .substringBefore(" (")
+                    .split("/")
+                    .map { it.trim() }
+                    .any { token -> token.isNotBlank() && hintLower.contains(token) }
+            }
+        if (byCaliber != null) return byCaliber
+        return HallmarkAndCaliberDatabase.calibers.firstOrNull { cal ->
+            hintLower.contains(cal.maker.lowercase())
         }
+    }
 
     private fun findHallmarkMatch(hintLower: String): HallmarkEntry? =
         HallmarkAndCaliberDatabase.hallmarks.firstOrNull { hm ->
