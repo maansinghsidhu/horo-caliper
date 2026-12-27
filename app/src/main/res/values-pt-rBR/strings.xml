@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Medir garras</string>
+    <string name="shortcut_measure_lug_long">Medir largura entre garras</string>
+    <string name="shortcut_log_drift_short">Registar desvio</string>
+    <string name="shortcut_log_drift_long">Registar desvio de precisão</string>
+    <string name="widget_description">Mostra a sua rotação de relógios, frequência, largura das garras e último desvio.</string>
+</resources>

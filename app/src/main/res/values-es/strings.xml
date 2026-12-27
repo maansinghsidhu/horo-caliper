@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Medir asas</string>
+    <string name="shortcut_measure_lug_long">Medir ancho de asas</string>
+    <string name="shortcut_log_drift_short">Registrar desv.</string>
+    <string name="shortcut_log_drift_long">Registrar deriva de precisión</string>
+    <string name="widget_description">Muestra tu rotación de relojes, alternancias, ancho de asas y última deriva.</string>
+</resources>

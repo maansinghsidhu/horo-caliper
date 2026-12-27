@@ -1,0 +1,15 @@
+HoroCaliper is the ultimate horological precision studio for watch collectors, vintage traders, and horologists. 
+
+FREE FEATURES:
+- 100% offline optical lug-to-lug and lug-width vernier caliper calibrated against standard ISO reference cards.
+- Comprehensive Swiss, French, and UK gold/silver watch-case hallmark decoder and vintage movement caliber reference.
+- Personal Watch Box vault tracking calibers, beat rates, accuracy drift, and service intervals.
+- Instant plain-text and CSV spec card export for forum trades and watch meets.
+
+PRO FEATURES:
+- Gemini 2.5 Flash macro dial, movement bridge, and precious-metal hallmark photo analyzer.
+- Encrypted multi-device Watch Box and service history sync via Firebase Auth and Cloud Firestore.
+- Insurance-grade collector PDF dossier with calibrated caliper overlay and serial provenance.
+- Advanced accuracy drift comparison matrix across mechanical calibers.
+
+Privacy Policy: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

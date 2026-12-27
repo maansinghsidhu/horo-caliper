@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">लग मापें</string>
+    <string name="shortcut_measure_lug_long">वॉच लग चौड़ाई मापें</string>
+    <string name="shortcut_log_drift_short">ड्रिफ्ट लॉग</string>
+    <string name="shortcut_log_drift_long">सटीकता ड्राफ्ट लॉग करें</string>
+    <string name="widget_description">आपकी घड़ियों का रोटेशन, बीट रेट, लग चौड़ाई और नवीनतम ड्रिफ्ट दिखाता है।</string>
+</resources>

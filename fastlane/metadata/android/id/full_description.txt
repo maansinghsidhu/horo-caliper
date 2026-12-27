@@ -1,0 +1,15 @@
+HoroCaliper adalah studio presisi horologi utama untuk kolektor jam tangan dan pencinta barang vintage.
+
+FITUR GRATIS:
+- Jangka sorong optik offline untuk lebar lug dan diameter casing yang dikalibrasi kartu ISO.
+- Dekoder hallmark emas/perak Swiss, Prancis, Inggris & referensi kaliber vintage.
+- Watch Box pribadi untuk memantau kaliber, frekuensi, drift akurasi, dan servis.
+- Ekspor kartu spesifikasi teks & CSV instan untuk forum dan jual-beli.
+
+FITUR PRO:
+- Analis makro AI Gemini 2.5 Flash untuk pelat dial, bridge, dan hallmark.
+- Sinkronisasi cloud aman multi-perangkat via Firebase Auth & Cloud Firestore.
+- Dossier PDF kolektor kelas asuransi dengan overlay jangka sorong dan provenans.
+- Matriks perbandingan drift akurasi antar kaliber mekanis.
+
+Kebijakan Privasi: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

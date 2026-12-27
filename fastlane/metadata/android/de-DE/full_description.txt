@@ -1,0 +1,15 @@
+HoroCaliper ist das ultimative horologische Präzisionsstudio für Uhrensammler und Vintage-Liebhaber.
+
+KOSTENLOSE FUNKTIONEN:
+- 100% offline optischer Messschieber für Bandanstoss und Gehäusedurchmesser per ISO-Karte.
+- Schweizer, französische und britische Edelmetall-Punzen und Vintage-Kaliberdatenbank.
+- Persönlicher Watch Box Tresor für Kaliber, Frequenzen und Gangabweichungen.
+- Sofortiger CSV- und Datenkartenexport für Foren und Börsen.
+
+PRO-FUNKTIONEN:
+- Gemini 2.5 Flash KI-Makroanalysator für Zifferblätter und Punzen.
+- Verschlüsselte Multi-Device-Tresorsynchronisation über Firebase Auth & Cloud Firestore.
+- Versicherungsgerechtes Sammler-PDF-Dossier mit überlagertem Messschieber.
+- Erweiterte Genauigkeitsmatrixmechanik für mechanische Werke.
+
+Datenschutzrichtlinie: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Boynuz Ölç</string>
+    <string name="shortcut_measure_lug_long">Saat Boynuz Genişliği Ölç</string>
+    <string name="shortcut_log_drift_short">Sapma Kaydet</string>
+    <string name="shortcut_log_drift_long">Zaman Sapmasını Kaydet</string>
+    <string name="widget_description">Saat rotasyonunuzu, frekansınızı, boynuz genişliğini ve sapmayı gösterir.</string>
+</resources>

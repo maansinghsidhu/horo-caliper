@@ -1,0 +1,1 @@
+Initial stable release v1.0.0: Precision optical vernier caliper, offline hallmark atlas, watch vault, and Gemini 2.5 Flash Pro AI analyzer.

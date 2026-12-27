@@ -1,0 +1,40 @@
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 120
+  UnusedPrivateMember:
+    ignoreAnnotated: ["Preview"]
+  ReturnCount:
+    max: 4
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: "Remove TODO/FIXME placeholders before shipping."
+        value: "TODO:"
+      - reason: "Remove TODO/FIXME placeholders before shipping."
+        value: "FIXME:"
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]
+  TopLevelPropertyNaming:
+    constantPattern: "[A-Z][A-Za-z0-9_]*"
+
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ["Composable"]
+    functionThreshold: 8
+    constructorThreshold: 12
+  LongMethod:
+    threshold: 80
+  TooManyFunctions:
+    thresholdInFiles: 22
+    thresholdInClasses: 20
+    thresholdInInterfaces: 15
+    thresholdInObjects: 20
+  CyclomaticComplexMethod:
+    threshold: 18

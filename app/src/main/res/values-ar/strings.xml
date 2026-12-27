@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">قياس العروة</string>
+    <string name="shortcut_measure_lug_long">قياس عرض عروة الساعة</string>
+    <string name="shortcut_log_drift_short">تسجيل الانحراف</string>
+    <string name="shortcut_log_drift_long">تسجيل انحراف الدقة اليومي</string>
+    <string name="widget_description">يعرض دوران الساعات، معدل النبضات، عرض العروة وأحدث انحراف زمني.</string>
+</resources>

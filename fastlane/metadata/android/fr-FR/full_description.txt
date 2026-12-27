@@ -1,0 +1,15 @@
+HoroCaliper est l'atelier de précision horlogère ultime pour les collectionneurs et passionnés de montres vintage.
+
+FONCTIONNALITÉS GRATUITES :
+- Pied à coulisse optique hors ligne pour cornes et diamètre de boîte calibré sur carte ISO.
+- Décodeur de poinçons en or/argent suisses, français et britanniques et calibres vintage.
+- Coffre Watch Box personnel pour suivre les calibres, alternances et dérives de marche.
+- Export instantané au format texte et CSV pour forums et bourses horlogères.
+
+FONCTIONNALITÉS PRO :
+- Analyseur macro de cadrans et ponts par IA Gemini 2.5 Flash.
+- Synchronisation cloud chiffrée via Firebase Auth et Cloud Firestore.
+- Dossier PDF de collectionneur de qualité assurance avec calque de mesure.
+- Matrice comparative avancée de la précision des calibres mécaniques.
+
+Politique de Confidentialité : https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

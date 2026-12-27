@@ -1,0 +1,15 @@
+HoroCaliper는 시계 애호가와 빈티지 컬렉터를 위한 궁극의 호로로지 정밀 계측 스튜디오입니다.
+
+무료 기능:
+- ISO 신용카드 기준으로 보정되는 오프라인 광학 러그 및 케이스 버니어 캘리퍼스.
+- 스위스, 프랑스, 영국의 금은보화 홀마크 각인 해독기 및 빈티지 무브먼트 레퍼런스.
+- 무브먼트, 진동수, 일차 오차 및 오버홀 주기를 관리하는 워치 박스 볼트.
+- 포럼 및 시계 거래를 위한 즉실 CSV 및 스펙 카드 내보내기.
+
+PRO 기능:
+- Gemini 2.5 Flash 기반 다이얼, 무브먼트 브릿지 및 각인 AI 매크로 분석기.
+- Firebase Auth 및 Cloud Firestore를 통한 안전한 멀티 디바이스 클라우드 동기화.
+- 캘리퍼 오버레이 및 일련번호 출처가 포함된 보험용 콜렉터 PDF 도시오.
+- 기계식 캘리퍼 간의 정밀도 일차 비교 매트릭스.
+
+개인정보 처리방침: https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#horo-caliper

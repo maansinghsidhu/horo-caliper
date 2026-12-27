@@ -1,0 +1,1 @@
+İlk sürüm v1.0.0: Optik kumpas, çevrimdışı damga atlası, saat kasası ve Gemini 2.5 Flash Pro AI analizi.

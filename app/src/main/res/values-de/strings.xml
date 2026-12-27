@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Steg messen</string>
+    <string name="shortcut_measure_lug_long">Bandanstossbreite messen</string>
+    <string name="shortcut_log_drift_short">Gangabweich.</string>
+    <string name="shortcut_log_drift_long">Gangabweichung protokollieren</string>
+    <string name="widget_description">Zeigt Uhrenrotation, Frequenz, Bandanstoss und letzte Gangabweichung.</string>
+</resources>

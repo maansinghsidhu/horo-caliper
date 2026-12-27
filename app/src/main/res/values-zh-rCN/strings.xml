@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">测量表耳</string>
+    <string name="shortcut_measure_lug_long">精确测量表耳间距</string>
+    <string name="shortcut_log_drift_short">记录日差</string>
+    <string name="shortcut_log_drift_long">记录走时精度日差</string>
+    <string name="widget_description">展示您的爱表轮换、振频、表耳宽度及最新走时误差。</string>
+</resources>

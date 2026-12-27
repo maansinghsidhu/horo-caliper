@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoroCaliper</string>
+    <string name="shortcut_measure_lug_short">Misura anse</string>
+    <string name="shortcut_measure_lug_long">Misura larghezza anse</string>
+    <string name="shortcut_log_drift_short">Registra scarto</string>
+    <string name="shortcut_log_drift_long">Registra scarto di marcia</string>
+    <string name="widget_description">Mostra rotazione orologi, alternanze, larghezza anse e ultimo scarto.</string>
+</resources>
