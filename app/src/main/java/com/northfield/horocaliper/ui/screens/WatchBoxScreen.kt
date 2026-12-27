@@ -47,9 +47,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.horocaliper.data.local.TimepieceEntity
@@ -63,6 +66,7 @@ import com.northfield.horocaliper.ui.state.HoroViewModel
 import com.northfield.horocaliper.ui.state.VaultAction
 import com.northfield.horocaliper.ui.state.WatchBoxUiState
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WatchBoxScreen(
     uiState: WatchBoxUiState,
@@ -203,6 +207,7 @@ private fun WatchBoxDialogs(
     deleteCandidate?.let { victim ->
         AlertDialog(
             onDismissRequest = onClearDelete,
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
             title = { Text("Delete Timepiece?") },
             text = {
                 Text("Remove ${victim.brand} ${victim.model} and all drift logs from your Watch Box?")
@@ -433,6 +438,7 @@ private data class WatchEditorDraftState(
     var beatRate: String,
 )
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WatchEditorDialog(
     initial: TimepieceEntity,
@@ -461,6 +467,7 @@ private fun WatchEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Timepiece Specification") },
         text = {
             WatchEditorFormFields(
@@ -608,6 +615,7 @@ private fun mergeDraftIntoEntity(
         beatRateVph = draft.beatRate.toIntOrNull()?.coerceIn(14400, 72000) ?: initial.beatRateVph,
     )
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun DriftLogDialog(
     onDismiss: () -> Unit,
@@ -619,6 +627,7 @@ private fun DriftLogDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Log Accuracy Drift") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

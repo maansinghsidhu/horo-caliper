@@ -1,0 +1,66 @@
+appId: com.northfield.horocaliper
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "nav_watchbox"
+- tapOn:
+    id: "nav_watchbox"
+- assertVisible:
+    id: "empty_add_watch_button"
+- tapOn:
+    id: "empty_add_watch_button"
+- assertVisible:
+    id: "watch_editor_brand"
+- tapOn:
+    id: "watch_editor_brand"
+- inputText: "Omega"
+- hideKeyboard
+- tapOn:
+    id: "watch_editor_model"
+- inputText: "Speedmaster"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "watch_editor_caliber"
+    direction: DOWN
+- tapOn:
+    id: "watch_editor_caliber"
+- inputText: "Cal. 321"
+- hideKeyboard
+- tapOn:
+    id: "watch_editor_save"
+- assertVisible: "Omega Speedmaster"
+- takeScreenshot: "03_watchbox_saved"
+- tapOn:
+    id: "nav_pro_sync"
+- scrollUntilVisible:
+    element:
+      id: "pro_preview_switch"
+    direction: DOWN
+- tapOn:
+    id: "pro_preview_switch"
+- assertVisible: "PRO"
+- tapOn:
+    id: "nav_hallmarks"
+- tapOn:
+    id: "ref_tab_ai_macro"
+- assertVisible:
+    id: "macro_hint_input"
+- tapOn:
+    id: "macro_hint_input"
+- inputText: "Omega 564 750 Helvetia"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "run_ai_macro_button"
+    direction: DOWN
+- tapOn:
+    id: "run_ai_macro_button"
+- scrollUntilVisible:
+    element:
+      id: "ai_result_card"
+    direction: DOWN
+- assertVisible:
+    id: "ai_result_card"
+- takeScreenshot: "03_ai_macro_provenance"
