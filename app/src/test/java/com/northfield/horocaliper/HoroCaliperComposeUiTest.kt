@@ -16,6 +16,7 @@ import com.northfield.horocaliper.data.ai.CasebackAiAnalyzer
 import com.northfield.horocaliper.data.billing.EntitlementRepository
 import com.northfield.horocaliper.data.billing.EntitlementState
 import com.northfield.horocaliper.data.billing.ProPlan
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.Test
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 class HoroCaliperComposeUiTest {
@@ -72,7 +74,9 @@ class HoroCaliperComposeUiTest {
             composeRule.onAllNodesWithText("Omega Speedmaster").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Omega Speedmaster").assertIsDisplayed()
-        composeRule.mainClock.advanceTimeBy(4_500)
+        composeRule.runOnIdle {
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        }
 
         // Enable Offline Pro Preview and verify AI Macro runs deterministically
         composeRule.onNodeWithTag("nav_pro_sync").performClick()
