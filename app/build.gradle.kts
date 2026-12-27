@@ -133,6 +133,11 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Prevent kspDebugKotlin and kspReleaseKotlin from concurrently truncating Room's 1.json schema export.
+tasks.matching { it.name == "kspDebugKotlin" }.configureEach {
+    mustRunAfter(tasks.matching { it.name == "kspReleaseKotlin" })
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
