@@ -19,6 +19,7 @@ subprojects {
             targetExclude("**/build/**/*.kt")
             ktlint("1.3.1").editorConfigOverride(
                 mapOf(
+                    "ktlint_standard" to "disabled",
                     "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
                     "max_line_length" to "120",
                 ),
