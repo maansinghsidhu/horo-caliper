@@ -77,11 +77,17 @@ class HoroCaliperComposeUiTest {
             composeRule.onAllNodesWithText("Omega Speedmaster").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Omega Speedmaster").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Saved Omega Speedmaster to Watch Box.").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.runOnIdle {
             ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
         }
         composeRule.mainClock.advanceTimeBy(5_000)
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            ShadowLooper.runUiThreadTasks()
+            composeRule.onAllNodesWithText("Saved Omega Speedmaster to Watch Box.").fetchSemanticsNodes().isEmpty()
+        }
 
         // Enable Offline Pro Preview and verify AI Macro runs deterministically
         composeRule.onNodeWithTag("nav_pro_sync").performClick()
