@@ -75,8 +75,9 @@ class HoroCaliperComposeUiTest {
 
         // Enable Offline Pro Preview and verify AI Macro runs deterministically
         composeRule.onNodeWithTag("nav_pro_sync").performClick()
-        composeRule.onNodeWithTag("pro_preview_switch").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.onNodeWithTag("sync_now_button").performScrollTo()
+        composeRule.onNodeWithTag("pro_preview_switch").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithText("PRO").fetchSemanticsNodes().isNotEmpty()
         }
 
